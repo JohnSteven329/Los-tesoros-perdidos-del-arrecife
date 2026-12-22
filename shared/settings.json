@@ -3,29 +3,47 @@
   "welcome": "¡Bienvenido a Los Tesoros Perdidos del Arrecife! Explora el océano y encuentra los cinco tesoros escondidos.",
   "victory": "¡Felicidades! Has encontrado todos los tesoros perdidos del arrecife.",
   "treasures": [
-    {"id":"compass", "name":"Brújula antigua"},
-    {"id":"key", "name":"Llave dorada"},
-    {"id":"chest", "name":"Cofre del tesoro"},
-    {"id":"pearl", "name":"Perla brillante"},
-    {"id":"coin", "name":"Moneda dorada"}
+    {"id":"compass", "name":"Brújula antigua",
+     "description":"Una aguja roja sobre una esfera de esmalte verde.",
+     "story":"En el reverso, una rosa de los vientos lleva la marca de la capitana.",
+     "hints":["Empieza en el jardín de coral.","Busca una esfera verde con una aguja roja, cerca de las esponjas."]},
+    {"id":"key", "name":"Llave dorada",
+     "description":"Llave de latón con dos dientes y un aro de oro.",
+     "story":"En el diario de a bordo se menciona una pequeña llave perdida al estibar las cajas.",
+     "hints":["Investiga el cargamento del naufragio.","Rodea las cajas por el lado derecho del barco y mira bajo las tablas."]},
+    {"id":"chest", "name":"Cofre del tesoro",
+     "description":"Un arcón de madera con refuerzos dorados y tapa curva.",
+     "story":"Las monedas del fondo llevan la misma estrella que la insignia del barco.",
+     "hints":["La luz cálida de la cueva guarda un secreto.","Mira por el lado izquierdo de la entrada, detrás del contrafuerte de roca."]},
+    {"id":"pearl", "name":"Perla brillante",
+     "description":"Una perla de reflejos azules entre dos valvas estriadas.",
+     "story":"Los buzos del arrecife llamaban luna del bosque a este pequeño punto de luz.",
+     "hints":["Explora el borde del bosque de algas.","Busca una concha rosada que se abre entre las hojas altas."]},
+    {"id":"coin", "name":"Moneda dorada",
+     "description":"Una estrella de cuatro puntas sobresale del metal gastado.",
+     "story":"La corriente arrastró esta pieza desde el naufragio hasta el camino de arena.",
+     "hints":["Sigue las curvas del sendero de arena.","Acércate a las piedras pequeñas y busca un canto de oro."]}
   ],
   "camera": {
-    "target":[0,2,0], "distance":16.5, "yaw":0, "pitch":0.205, "fov":47,
+    "target":[0,2,0], "distance":18, "yaw":0, "pitch":0.215, "fov":47,
     "near":0.12, "far":130, "distanceRange":[5,25], "pitchRange":[0.12,1.08],
-    "targetXRange":[-8,8], "targetZRange":[-9,7], "panSpeed":4.2, "rotateSpeed":0.005, "zoomFactor":0.09,
+    "targetXRange":[-9,10], "targetZRange":[-9,7], "panSpeed":4.2, "rotateSpeed":0.005, "zoomFactor":0.09,
     "clearanceSlope":1.6,
+    "ridge":{"start":23,"slope":0.98,"height":9.8},
     "rockZones":[
       {"x":[-2.3,6.7], "z":[-11.5,-3.9], "height":7.9},
-      {"x":[-15,-4.6], "z":[-10.5,3.7], "height":4.2},
+      {"x":[-15,-4.6], "z":[-10.5,3.7], "height":5.6},
       {"x":[5.4,15], "z":[-10.5,-4.5], "height":4.2},
-      {"x":[5.1,12], "z":[0.7,4.2], "height":3.25}
+      {"x":[3.1,11], "z":[-2.7,1.6], "height":4.7},
+      {"x":[5.6,7], "z":[-1.2,0.1], "height":8.1}
     ]
   },
   "animation": {
     "fishSpeed":0.39, "fishX":2.3, "fishZ":0.85, "fishY":0.15,
     "bubbleSpeed":0.62, "bubbleHeight":7, "bubbleGrowth":0.45,
     "plantSpeed":1.2, "plantAngle":0.085,
-    "discoverySeconds":0.85, "discoveryLift":0.43, "discoveryGrowth":0.35
+    "tailSpeed":7.6, "tailAngle":0.58, "shellSpeed":1.14, "crabSpeed":0.58,
+    "discoverySeconds":1.55, "discoveryLift":0.43, "discoveryGrowth":0.35
   },
   "lights": [
     {"name":"Luz solar", "ambient":"#9fdaff", "ambientIntensity":1.07, "sun":"#fff5df", "sunIntensity":2.65, "sunPosition":[-8,16,5], "point":"#ff9336", "pointPosition":[1.73,1.73,-5.43], "pointIntensity":31, "water":"#07557e", "surface":"#6fffe9", "fogNear":12, "fogFar":44},

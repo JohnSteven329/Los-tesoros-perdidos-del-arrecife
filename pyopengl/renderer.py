@@ -66,8 +66,19 @@ class Renderer:
         vertices, indices, self.batches = pack_scene(scene)
         self.program = Program("reef")
         self.screen = Program("screen")
+        self.dust = Program("dust")
         self.settings = settings
         self.treasure_ids = {record["id"]: i for i, record in enumerate(settings["treasures"], 1)}
+        # La tapa y la valva comparten el ID de su tesoro aunque giren por separado.
+        self.group_ids = {}
+        for key, spec in scene["groups"].items():
+            owner = key
+            while scene["groups"][owner].get("parent"):
+                owner = scene["groups"][owner]["parent"]
+            self.group_ids[key] = self.treasure_ids.get(owner, 0)
+        self.mesh_count = len(scene["meshes"])
+        self.triangles = len(indices) // 3
+        self.submitted = 0
         self.sand = texture(pygame.image.load(str(ROOT / "assets" / "sand.png")), sand=True)
         self.hud_texture = None
         self.pick_buffer = gl.glGenFramebuffers(1)
@@ -88,6 +99,7 @@ class Renderer:
             offset += width * 4
         gl.glClearColor(.033, .071, .086, 1)
         gl.glDisable(gl.GL_DITHER)
+        gl.glEnable(gl.GL_PROGRAM_POINT_SIZE)
         gl.glBlendFunc(gl.GL_SRC_ALPHA, gl.GL_ONE_MINUS_SRC_ALPHA)
 
     def bind_picking(self, width, height):
@@ -137,6 +149,7 @@ class Renderer:
         p.use()
         p.matrix("uVP", vp)
         p.flag("uPicking", picking)
+        wire = "f1" in game.tech and not picking
         if not picking:
             p.vector("uEye", eye)
             p.vector("uFog", fog)
@@ -148,20 +161,50 @@ class Renderer:
             p.scalar("uFogNear", lights["fogNear"])
             p.scalar("uFogFar", lights["fogFar"])
             p.scalar("uTime", game.water_time)
+            p.flag("uTextures", "f2" not in game.tech)
+            p.flag("uLighting", "f3" not in game.tech)
+            p.flag("uLamp", "f4" not in game.tech)
+            p.flag("uNormals", "f6" in game.tech)
+            p.flag("uNight", game.light == 1)
+            p.flag("uWire", wire)
+            # Destello local de la última pieza, incluso con la fauna en pausa.
+            key = next(reversed(game.found), None)
+            power = 0
+            if key and key in matrices:
+                u = (game.time - game.found[key]) / self.settings["animation"]["discoverySeconds"]
+                power = (6 if key == "chest" else 3) * np.sin(np.pi * u)
+                p.vector("uFlashPos", matrices[key][:3, 3] + [0., .62, .2])
+            p.scalar("uFlash", power / np.pi)
             gl.glBindTexture(gl.GL_TEXTURE_2D, self.sand)
+            self.submitted = 0
 
         def draw_batch(batch):
             p.matrix("uModel", matrices[batch.group])
             if picking:
-                p.scalar("uId", self.treasure_ids.get(batch.group, 0))
+                p.scalar("uId", self.group_ids.get(batch.group, 0))
+            else:
+                self.submitted += batch.count // 3
             gl.glDrawElements(gl.GL_TRIANGLES, batch.count, gl.GL_UNSIGNED_INT,
                               ctypes.c_void_p(4 * batch.first))
+
+        # La pasada sólida preserva la profundidad y oculta las aristas posteriores.
+        # La selección utiliza siempre triángulos rellenos, incluso al mostrar F1.
+        if wire:
+            p.flag("uBackdrop", True)
+            gl.glEnable(gl.GL_POLYGON_OFFSET_FILL)
+            gl.glPolygonOffset(1, 1)
+            for batch in self.batches:
+                if not batch.transparent and batch.group in matrices:
+                    draw_batch(batch)
+            gl.glDisable(gl.GL_POLYGON_OFFSET_FILL)
+            p.flag("uBackdrop", False)
+            gl.glPolygonMode(gl.GL_FRONT_AND_BACK, gl.GL_LINE)
 
         translucent = []
         for batch in self.batches:
             if batch.group not in matrices:
                 continue
-            if picking and (not batch.solid or (treasures_only and batch.group not in self.treasure_ids)):
+            if picking and (not batch.solid or (treasures_only and not self.group_ids.get(batch.group))):
                 continue
             if batch.transparent and not picking:
                 m = matrices[batch.group]
@@ -169,11 +212,20 @@ class Renderer:
                 translucent.append((np.linalg.norm(center - eye), batch))
             else:
                 draw_batch(batch)
-        if translucent:
+        if translucent or not picking:
             gl.glEnable(gl.GL_BLEND)
             gl.glDepthMask(gl.GL_FALSE)
             for _, batch in sorted(translucent, key=lambda pair: pair[0], reverse=True):
                 draw_batch(batch)
+            if wire:
+                gl.glPolygonMode(gl.GL_FRONT_AND_BACK, gl.GL_FILL)
+            elif "f6" not in game.tech:
+                self.dust.use()
+                self.dust.matrix("uVP", vp)
+                self.dust.scalar("uTime", game.water_time)
+                self.dust.scalar("uScale", rect.height / 594)
+                self.dust.flag("uNight", game.light == 1)
+                gl.glDrawArrays(gl.GL_POINTS, 0, 420)
             gl.glDepthMask(gl.GL_TRUE)
 
     def select(self, pos, rect, height, camera, matrices, game):

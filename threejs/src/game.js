@@ -2,6 +2,7 @@
 export class SearchGame {
   constructor(treasures, duration) {
     this.names = new Map(treasures.map(({ id, name }) => [id, name]));
+    this.treasures = treasures;
     this.duration = duration;
     this.reset();
   }
@@ -12,7 +13,28 @@ export class SearchGame {
     this.paused = false;
     this.light = 0;
     this.time = 0;
+    this.elapsed = 0;
+    this.hintsUsed = 0;
+    this.hints = new Map();
     this.victoryShown = false;
+  }
+
+  get complete() { return this.found.size === this.names.size; }
+
+  // Una primera orientación para cada pieza pendiente, luego pistas más concretas.
+  hint() {
+    let piece, minimum = Infinity;
+    for (const item of this.treasures) {
+      const count = this.hints.get(item.id) ?? 0;
+      if (!this.found.has(item.id) && count < minimum && item.hints?.length) {
+        minimum = count;
+        piece = item;
+      }
+    }
+    if (!piece) return null;
+    this.hintsUsed++;
+    this.hints.set(piece.id, minimum + 1);
+    return piece.hints[Math.min(minimum, piece.hints.length - 1)];
   }
 
   discover(id) {
@@ -23,7 +45,10 @@ export class SearchGame {
   }
 
   advance(delta) {
-    if (!this.paused) this.time += delta;
+    if (!this.paused) {
+      this.time += delta;
+      if (!this.complete) this.elapsed += delta;
+    }
     for (const [id, seconds] of this.discoveries) {
       const next = seconds + delta;
       if (next >= this.duration) this.discoveries.delete(id);

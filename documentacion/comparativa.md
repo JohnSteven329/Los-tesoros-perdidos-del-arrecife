@@ -1,50 +1,36 @@
-# Comparativa técnica y guía del informe
+# Comparativa técnica · versión 3.0
 
-Las dos aplicaciones leen el mismo arrecife. Esto permite atribuir diferencias observables al motor, a los materiales y al método de interacción manteniendo fijas las piezas, su posición y el recorrido de los peces.
+La pregunta de la comparación es cuánto trabajo asume cada implementación y con qué cadencia presenta la misma expedición. [PyOpenGL](arrecife-escritorio.png) y [Three.js](arrecife-web.png) leen las mismas posiciones, mallas, materiales, controles de cámara y parámetros de animación. El tamaño visible de las interfaces puede variar. Por eso los dos modos de medición fijan el área **interna de dibujo**.
 
-## Qué cambió en la segunda versión
+## Mediciones del 22 de diciembre de 2026
 
-| Primera entrega | Segunda entrega |
-| --- | --- |
-| ![Vista inicial anterior en PyOpenGL](arrecife-v1.png) | ![Vista inicial actual en PyOpenGL](arrecife-escritorio.png) |
+Se alternaron tres lanzamientos independientes de cada aplicación en un único equipo. Cada tanda usó luz solar, cámara inicial, cinco tesoros pendientes, fauna y efectos activos, audio y modos técnicos apagados, visor de **936 × 594**, calentamiento de **5 s** y muestra de **30 s**. Se excluyeron el arranque y la grabación del video.
 
-Las capturas de escritorio usan una ventana de 1280 × 760. En la [vista inicial de Three.js](arrecife-web.png) se reconoce el mismo recorrido. Las repisas con coral enmarcan la arena clara, las piedras marcan el sendero y las siluetas lejanas se funden con la niebla. En `shared/generar.mjs` el color de cada vértice del suelo depende de su distancia al sendero y de la huella de las rocas. Así se oscurece la arena junto a las bases sin calcular sombras en cada cuadro.
+- **Equipo** · Windows 11, AMD Ryzen 7 9700X, GeForce RTX 5070, controlador NVIDIA 621.47, plan Equilibrado y pantalla principal a 200 Hz.
+- **Escritorio** · Python 3.12.14, pygame 2.6.1, PyOpenGL 3.1.9, NumPy 2.5.5 y OpenGL 3.3 Core. Ventana SDL oculta de 1280 × 760, sincronización vertical solicitada y objetivo de 144 FPS.
+- **Web** · Compilación de producción de Vite, Three.js 0.180.0, Chrome 159.0.8154.113 sin ventana visible, WebGL 2 mediante ANGLE y Direct3D 11 sobre la misma RTX 5070. Ventana de 1440 × 900 y relación de píxeles 1. Se inició un navegador nuevo para cada muestra.
 
-La brújula enseña a seleccionar. La perla destaca sobre la concha rosa y la estrella de la moneda ayuda a distinguirla de las piedras. Una roca con coral tapa la llave. En la gruta, el contrafuerte derecho oculta el cofre. Las dos piezas están en el campo visual inicial, detrás de triángulos sólidos. El orden de recogida queda abierto.
+| Orden | Motor | Cuadros | Tiempo (s) | FPS medios | ms/cuadro |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | PyOpenGL | 4620 | 30,005 | 153,97 | 6,495 |
+| 2 | Three.js | 6000 | 30,0002 | 199,999 | 5,000 |
+| 3 | PyOpenGL | 4624 | 30,000 | 154,13 | 6,488 |
+| 4 | Three.js | 6000 | 30,0001 | 199,999 | 5,000 |
+| 5 | PyOpenGL | 4592 | 30,004 | 153,05 | 6,534 |
+| 6 | Three.js | 6000 | 30,0006 | 199,996 | 5,000 |
 
-| Luz solar | Luz lunar |
-| --- | --- |
-| ![Bóveda y sendero de día](cueva-solar.png) | ![El mismo encuadre con luz lunar](cueva-lunar.png) |
-
-En las dos vistas de PyOpenGL, la cámara y el instante de la animación son iguales. La bóveda une perfiles de roca con triángulos. La luz puntual se mantiene dentro de la entrada y su intensidad disminuye con la distancia. Al cambiar la luz ambiental y la dirección de la luz principal con **L**, el reflejo cálido en la arena y el cofre sigue guiando la vista hacia el interior.
-
-### Recorrido corto para la exposición
-
-1. Pulsa **R** y **P**. Intenta recoger la llave a través de la roca con esponjas lilas de la derecha. El marcador sigue en 0/5. Pulsa la brújula y observa la marca inmediata en el cuaderno y la rosa de los vientos en el reverso durante el giro.
-2. Desde el centro del visor, arrastra unos 130 píxeles hacia la derecha y 85 hacia abajo. Acércate con la rueda. Busca la argolla por el lado de la roca que da al sendero. Sube un poco más la cámara si la cubre un pez.
-3. Pulsa **C**, arrastra unos 150 píxeles a la derecha, esta vez en horizontal, y acércate a la entrada. Alterna **L** para mostrar la luz en el interior y pulsa el cofre. La posición exacta del ratón puede variar con el zoom.
-4. Vuelve con **C** y comprueba que sigues en pausa, con la última iluminación y los hallazgos registrados. Recoge las dos piezas que quedan. **R** inicia otra partida.
-
-La cámara usa las zonas altas definidas en `shared/settings.json`. Al acercarse a una zona, la altura mínima aumenta de forma gradual según la distancia horizontal hasta sus bordes. Esta aproximación evita que el observador entre en la bóveda al girar por detrás. Alguna rama o pez puede cruzar el encuadre. Si se mueven las grandes formaciones, hay que revisar esas zonas.
-
-## Resultado observado en Windows
-
-El 22 de diciembre de 2026 se alternaron tres ejecuciones de escritorio y tres de navegador en el mismo equipo, con un solo motor activo en cada medición. Se usó Windows 11, AMD Ryzen 7 9700X, NVIDIA GeForce RTX 5070, controlador 621.47, plan de energía equilibrado y pantalla principal a 200 Hz. Cada ejecución mantuvo la cámara inicial, luz solar, cuatro peces en movimiento, los cinco tesoros pendientes y un búfer 3D de **936 × 594**. Se descartaron cinco segundos de calentamiento antes de medir 30 segundos.
-
-| Motor | Muestra | Cuadros | Tiempo medido | FPS medios |
+| Motor | Mediana de las tres medias | Intervalo de medias | ms/cuadro de la corrida mediana | ms/cuadro agrupando los tres ensayos |
 | --- | ---: | ---: | ---: | ---: |
-| PyOpenGL | 1 | 3610 | 30,007 s | 120,30 |
-| Three.js | 1 | 6000 | 30,0001 s | 200,00 |
-| PyOpenGL | 2 | 2475 | 30,001 s | 82,50 |
-| Three.js | 2 | 6000 | 30,0004 s | 200,00 |
-| PyOpenGL | 3 | 4468 | 30,006 s | 148,90 |
-| Three.js | 3 | 6000 | 30,0004 s | 200,00 |
+| PyOpenGL | **153,97 FPS** | 153,05–154,13 | 6,49 | 6,51 |
+| Three.js | **200,00 FPS** | 199,996–199,999 | 5,00 | 5,00 |
 
-**Escritorio.** La mediana fue de **120,30 FPS** y el intervalo observado fue de 82,50 a 148,90 FPS. Se usaron Python 3.12.14, pygame 2.6.1, NumPy 2.5.5, PyOpenGL 3.1.9 y OpenGL 3.3 en una ventana SDL oculta. Se solicitó sincronización vertical y se llamó a `Clock.tick(144)`. La tercera muestra superó ese objetivo y se conservó tal como la informó la aplicación.
+Se calcula la media de cada ejecución dividiendo el número de cuadros por la duración observada. La mediana es la segunda media al ordenarlas. En escritorio corresponde a la primera corrida, con 30 005 ms / 4620 ≈ 6,4946 ms por cuadro. La última columna divide la suma de milisegundos entre la suma de cuadros, sin redondeos intermedios. El intervalo expresa el mínimo y máximo **entre las tres medias**. No permite deducir los peores tiempos individuales ni los percentiles de latencia.
 
-**Web.** La mediana fue de **200,00 FPS**. Las tres medias redondeadas a dos decimales fueron iguales. Se usó la compilación de producción con Three.js 0.180.0 en Chrome 159.0.8154.113 sin ventana visible, WebGL 2 sobre ANGLE/D3D11 y relación de píxeles 1. El resultado coincidió con la frecuencia de pantalla.
+### Interpretación
 
-Las cifras describen la cadencia de las aplicaciones completas en estas condiciones. La planificación de cuadros es distinta en cada motor y la variación en escritorio fue amplia. Para atribuir diferencias a la GPU haría falta medir su tiempo de ejecución. Como referencia histórica, el 19 de noviembre la primera entrega registró una muestra de 64,52 FPS en escritorio y otra de 200,00 FPS en web. El controlador y el navegador cambiaron desde entonces, lo que impide aislar el efecto de la nueva geometría.
+En [el bucle de pygame](../pyopengl/main.py) se solicita vsync y se llama a `Clock.tick(144)`. La precisión del temporizador y la presentación en ventana oculta afectan al resultado. Los tres valores medidos superaron 144 y se conservaron tal como se observaron. El programa termina la muestra tras sincronizar el trabajo de GL.
+
+En [el bucle web](../threejs/src/main.js) el navegador programa los cuadros con `requestAnimationFrame`. La cadencia coincidió con los 200 Hz del monitor al redondear. El antialiasing, el modelo de iluminación, la composición del cuaderno y la presentación de cada motor son distintos. Estas mediciones caracterizan el programa completo en esta máquina. Para comparar coste puro en GPU harían falta consultas temporales específicas y controlar la presentación. Tres repeticiones en una sola máquina tampoco establecen un rendimiento mínimo para otros equipos.
 
 ## Qué comparar
 
@@ -60,7 +46,22 @@ Las cifras describen la cadencia de las aplicaciones completas en estas condicio
 
 La dificultad indicada describe operaciones que se programaron en esta entrega. Para evaluar la facilidad **de uso**, pide a cada participante que encuentre un tesoro parcialmente oculto, cambie la luz y reinicie en ambas versiones. Alterna el orden y registra tiempo, clics fallidos y si necesitó ayuda. El conocimiento de las posiciones en la segunda partida puede acortar los tiempos.
 
-Como referencia del volumen de código, escritorio tiene **884 líneas no vacías** de Python y GLSL de ejecución. La web tiene **1011** entre JS, CSS y HTML. El recuento incluye comentarios y excluye pruebas, generadores, configuración, recursos entregados y dependencias. Los cuatro generadores compartidos suman otras **765 líneas**. La escena contiene **75 mallas, 125 nodos y 166 587 triángulos** al contar cada instancia una vez. Las mallas fuente suman 163 287 triángulos porque las burbujas reutilizan dos de ellas.
+### Complejidad y aprendizaje
+
+Se contaron las líneas no vacías, incluidos los comentarios. En escritorio se sumaron los `.py` de ejecución y los shaders `.vert` y `.frag` de `pyopengl/`, excluyendo `test_*.py` y `smoke.py`. Para la web se incluyeron `threejs/index.html` y los archivos JS y CSS de `threejs/src/` sin la carpeta de pruebas. Los seis generadores de `shared/` se cuentan una sola vez.
+
+| Alcance | Referencia 2.0 | Versión 3.0 |
+| --- | ---: | ---: |
+| Python y GLSL | 884 | 1315 |
+| JavaScript, HTML y CSS | 1011 | 1469 |
+| Generación compartida | 765 | 1099 |
+| Mallas / nodos | 75 / 125 | 185 / 374 |
+| Triángulos fuente | 163 287 | 183 472 |
+| Triángulos al contar cada nodo | 166 587 | 196 134 |
+
+Las 185 mallas almacenan índices y vértices. Los 374 nodos incluyen instancias que reutilizan esas mallas. Hay 173 grupos para las transformaciones. Los 196 134 triángulos incluyen 5580 reservados para efectos que empiezan inactivos. **F5** permite contrastar el total de la escena con lo enviado para dibujar. En Three.js el envío incorpora también la ambientación y depende del descarte por cámara. Al activar F1 en la web, la unidad del envío pasa a líneas.
+
+El recuento muestra volumen de código, no horas de trabajo ni dificultad cognitiva. En PyOpenGL hace falta aprender a preparar atributos y matrices antes de dibujar el primer modelo. Three.js facilita esa primera vista, aunque mantener controles táctiles, diálogo modal, área CSS y resolución física coordinados añade trabajo. Una medición de tiempos de aprendizaje requeriría participantes y una tarea común.
 
 ## Protocolo de FPS
 
@@ -86,19 +87,10 @@ Para una comparación interactiva adicional, pulsa **R** después del calentamie
 
 ## Verificación funcional
 
-**Pruebas incluidas.** Pasaron 6 pruebas unitarias de Python, 9 de JavaScript, la compilación de Vite y la prueba gráfica de PyOpenGL a 1280 × 760 y 640 × 420. En escritorio se compara la imagen de ID con los sólidos y sin ellos. En web se proyectan muestras de las mallas y se comprueba la primera intersección. En un visor de 936 × 594 se exige un cuadrado seleccionable de al menos 9 × 9 píxeles para cada pieza, con la brújula en la vista inicial y las demás tras explorar.
+- Pasaron 14 pruebas de Python, 18 de JavaScript, la compilación web y la verificación con OpenGL real. Los dos motores comprueban el giro de 105 px a la derecha y 25 px hacia abajo que exponía las cinco piezas en la versión 2. El ensayo de escritorio recorrió 4 objetivos × 3 distancias × 3 elevaciones × 18 orientaciones. Aparecieron como máximo cuatro ID entre 648 vistas. Con la cámara adecuada cada pieza admite un cuadrado continuo de 9 × 9 píxeles en el visor de referencia. También se probó la perla en pausa con la valva en su punto más bajo.
+- En el búfer de selección R8 sin multimuestreo se conserva la profundidad. La comparación de máscaras con y sin los sólidos demuestra que la llave y el cofre están en el encuadre inicial pero quedan cubiertos. La web comprueba el primer impacto con los triángulos del mundo. Dos clics bloqueados mantuvieron el contador en cero en cada motor.
+- Con eventos SDL se recogieron brújula, perla, moneda, llave y cofre. Con Chrome se invirtió el orden de moneda y perla. Se probaron el clic duplicado, la órbita, la rueda, el desplazamiento, P, C, L, H, T, M, F1–F6, el cuaderno, la victoria, la exploración libre y el reinicio. En pausa se comprobó el retorno al mismo fotograma del lienzo WebGL tras centrar la cámara. Los indicadores HTML quedan fuera de esa comparación.
+- La compilación servida en bucle local se ejecutó bloqueando las solicitudes externas. No se detectaron errores de consola en la partida. Se comprobó el visor ampliado, la guía y una pantalla táctil emulada de 390 × 844 con pinza, centrado y toque en la brújula. El sonido se activó con el controlador de audio simulado de SDL y Web Audio en Chrome. Estas comprobaciones no acreditan la calidad en altavoces físicos, un teléfono real o una GPU integrada.
+- Se revisaron las vistas de 1920 × 1080, 1366 × 768, 1280 × 760, 1024 × 768, 800 × 600 y 640 × 420, además de las de 390 × 844 y 320 × 625 en web. En pantallas estrechas la web apila el cuaderno bajo el visor y permite desplazamiento vertical.
 
-**Por qué se separó la selección del dibujo.** En la ventana con suavizado multimuestreo (MSAA), el borde de la perla podía producir valores intermedios al mezclarse su ID 4 con el 0 de una roca. En la GPU de prueba aparecieron 13 píxeles con el ID de la llave y 6 con el del cofre. Con el búfer de selección `R8` sin multimuestreo y profundidad de 24 bits, ambos recuentos iniciales bajaron a cero. Se conserva el suavizado de la imagen que ve el jugador.
-
-**Partidas de comprobación.** Se enviaron eventos a SDL y a Chrome sobre la compilación de producción. Se probaron el arrastre, la rueda, el desplazamiento, la pausa, el cambio de luz, el centrado, dos clics bloqueados y un clic repetido. Las dos partidas llegaron a 5/5 en órdenes distintos y volvieron a 0/5 al reiniciar. En Chrome también se probaron la guía, el visor ampliado y una pantalla táctil emulada de 390 × 844 con pinza, centrado y toque en la brújula. Queda por evaluar la comodidad en un teléfono físico y con jugadores nuevos.
-
-## Preparar la exposición
-
-1. **Pregunta y alcance.** Explica cómo la oclusión transforma una escena de cinco objetos fijos en una búsqueda que requiere cambiar de punto de vista.
-2. **Construcción.** Enseña el perfil de anillos de un pez o una esponja en `shared/`. Relaciona sus vértices, normales e índices con la silueta y el sombreado. Identifica las coordenadas UV que repiten la textura de arena.
-3. **Transformaciones.** Pausa y reanuda la escena. Explica la traslación elíptica y la orientación tangente de un pez. Compara el crecimiento de una burbuja con la rotación y el escalado transitorios de un hallazgo.
-4. **Luz y visibilidad.** Alterna entre sol y luna junto a la cueva. Señala el relleno ambiental, las caras orientadas al sol y el alcance localizado de la luz puntual.
-5. **Selección y estado.** Intenta pulsar un tesoro oculto detrás de una roca, cambia de ángulo y recógelo. Contrasta la lectura del píxel con el cruce rayo-triángulo. Explica por qué registrar el ID una sola vez conserva el contador.
-6. **Resultados.** Presenta capturas equivalentes y una tabla de corridas. Distingue los resultados medidos de las pruebas de usabilidad que aún queden por hacer. Concluye qué parte del trabajo facilita cada tecnología.
-
-Para fundamentar la explicación de la selección web y del flujo de compilación, consulta la documentación de los proyectos. [Three.js Raycaster](https://threejs.org/docs/#api/en/core/Raycaster) · [Guía de Vite](https://vite.dev/guide/)
+Para repetir el recorrido véanse los [cambios y capturas](cambios-v3.md), el [guion de exposición](guion-exposicion.md) y la [matriz de cumplimiento](cumplimiento-rubrica.md). La [memoria técnica](informe-tecnico.md) contiene las referencias y el desarrollo matemático.

@@ -15,27 +15,37 @@
           <a class="nav-link active" href="#expedicion">Expedición</a>
           <button class="nav-link" data-action="guide">Guía de campo</button>
         </nav>
-        <span class="platform"><span class="status-dot"></span> SIMULADOR 3D</span>
+        <span class="platform"><span class="status-dot"></span> Three.js · WebGL 2</span>
       </div>
     </header>
     <main class="wrap" id="expedicion">
       <section class="intro" aria-labelledby="titulo">
         <div>
-          <div class="eyebrow"><i></i> EXPLORACIÓN SUBMARINA</div>
           <h1 id="titulo">Los tesoros perdidos <em>del arrecife</em></h1>
-          <p>Explora el arrecife y encuentra los cinco objetos ocultos entre los corales.</p>
+          <p>Rodea el naufragio, explora la gruta y recupera los cinco tesoros.</p>
         </div>
-        <button class="secondary reset-btn" data-action="reset"><i data-icon="reset"></i> Reiniciar</button>
+        <button class="secondary reset-btn" data-action="reset" title="Reiniciar (R)" aria-label="Reiniciar"><i data-icon="reset"></i> Reiniciar</button>
       </section>
 
       <div class="dashboard">
         <section class="viewer panel" aria-label="Explorador del arrecife">
           <div class="viewport" id="viewport">
             <canvas id="reef" tabindex="0" aria-label="Escena 3D. Arrastra para girar, usa WASD para desplazarte y C para centrar la cámara. Haz clic en los tesoros."></canvas>
-            <div class="live"><span class="status-dot"></span><span id="live-label">EN DIRECTO</span></div>
-            <button class="glass expand" data-action="expand" title="Ampliar visor" aria-label="Ampliar visor"><i data-icon="expand"></i></button>
-            <div class="viewer-caption"><div class="location"><i data-icon="pin"></i> ARRECIFE</div><span class="view-name">Vista de exploración</span><span id="view-progress"></span></div>
+            <div class="live"><span class="status-dot"></span><span id="live-label">EN DIRECTO</span>
+              <button data-action="timer" aria-keyshortcuts="T"><i data-icon="clock"></i><span id="timer">00:00</span></button>
+            </div>
+            <div class="view-tools">
+              <button class="glass" data-action="tools" aria-controls="toolbox" aria-expanded="false" aria-label="Modo técnico" title="Modo técnico"><i data-icon="layers"></i><span>Modo técnico</span></button>
+              <button class="glass" data-action="expand" title="Ampliar visor" aria-label="Ampliar visor"><i data-icon="expand"></i></button>
+            </div>
+            <section id="toolbox" aria-label="Demostración técnica" hidden></section>
+            <section id="metrics" aria-label="Panel técnico" hidden></section>
+            <div class="viewer-caption">
+              <button class="glass" data-action="hint" aria-label="Pedir pista" title="Pedir pista (H)" aria-keyshortcuts="H"><i data-icon="hint"></i><span>Pedir pista</span></button>
+              <span id="view-progress"></span>
+            </div>
             <div class="scene-actions">
+              <button class="glass" data-action="audio" aria-keyshortcuts="M"><i data-icon="mute"></i></button>
               <button class="glass" data-action="home" title="Centrar cámara (C)" aria-label="Centrar cámara" aria-keyshortcuts="C"><i data-icon="focus"></i></button>
               <button class="glass" data-action="light" title="Cambiar iluminación (L)" aria-label="Cambiar iluminación (L)" aria-pressed="false"><i data-icon="sun"></i></button>
               <button class="glass" data-action="pause" title="Pausar animaciones (P)" aria-label="Pausar animaciones (P)" aria-pressed="false"><i data-icon="pause"></i></button>
@@ -47,10 +57,11 @@
         </section>
 
         <aside class="journal panel" aria-labelledby="cuaderno">
-          <div class="journal-head"><div class="eyebrow gold"><i data-icon="book"></i> REGISTRO DE HALLAZGOS</div><h2 id="cuaderno">Cuaderno de campo</h2></div>
+          <div class="journal-head"><i data-icon="book"></i><h2 id="cuaderno">Cuaderno de campo</h2></div>
           <div class="progress-info"><span>Tesoros encontrados</span><span class="count"><b id="count">0</b> / 5</span></div>
           <div class="segments" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
           <ul id="treasure-list"></ul>
+          <p id="journal-note">Encuentra un tesoro para abrir su ficha.</p>
         </aside>
       </div>
 

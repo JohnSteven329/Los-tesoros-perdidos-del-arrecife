@@ -81,6 +81,14 @@ test('la cámara pasa sobre la bóveda al girar y vuelve al punto inicial', () =
   assert.ok(rig.camera.position.equals(start));
 });
 
+test('la cámara queda sobre la cresta exterior con zoom mínimo', () => {
+  const rig = new ReefCamera(config.camera);
+  rig.target.set(8, 2, -7.55);
+  Object.assign(rig, { yaw: 2.328, pitch: .12, distance: 25 });
+  rig.apply();
+  assert.ok(rig.camera.position.y > 6.1 + config.camera.near);
+});
+
 test('el promedio FPS usa cuadros y segundos reales', () => {
   const meter = new FrameMeter();
   for (let i = 0; i < 30; i++) meter.sample(1 / 30);

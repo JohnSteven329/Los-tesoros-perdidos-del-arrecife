@@ -79,22 +79,24 @@ function makeParticles(time) {
   const positions = [], phases = [];
   let seed = 7843;
   function random() { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; }
-  for (let i = 0; i < 220; i++) {
-    positions.push(random() * 39 - 19.5, random() * 11 + .2, random() * 42 - 26);
+  for (let i = 0; i < 275; i++) {
+    if (i < 55) positions.push(random() * 4, random() * 3 + .2, -3 - random() * 5);
+    else positions.push(random() * 39 - 19.5, random() * 11 + .2, random() * 42 - 26);
     phases.push(random() * 6.28);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('phase', new THREE.Float32BufferAttribute(phases, 1));
   const material = new THREE.ShaderMaterial({
-    uniforms: { time, pixels: { value: 1 } }, transparent: true, depthWrite: false,
-    vertexShader: `uniform float time, pixels; attribute float phase; varying float alpha;
+    uniforms: { time, pixels: { value: 1 }, night: { value: 0 } }, transparent: true, depthWrite: false,
+    vertexShader: `uniform float time, pixels, night; attribute float phase; varying float alpha;
       void main(){
         vec3 p = position + vec3(sin(time*.13+phase)*.18, sin(time*.22+phase)*.16, 0.);
         vec4 view = modelViewMatrix * vec4(p,1.);
         gl_Position = projectionMatrix * view;
-        gl_PointSize = clamp((2.8 + .9 * sin(phase)) * pixels * 8. / max(2.,-view.z), 1., 3.5*pixels);
-        alpha = smoothstep(.4,2.,-view.z) * (1. - smoothstep(12.,32.,-view.z)) * .55;
+        float pulse = .7 + .3 * sin(phase*7. + time*1.7);
+        gl_PointSize = clamp((2.8 + .9 * sin(phase) + night * 3. * pulse) * pixels * 8. / max(2.,-view.z), 1., 6.*pixels);
+        alpha = smoothstep(.4,2.,-view.z) * (1. - smoothstep(12.,32.,-view.z)) * pulse * (.5+.5*night);
       }`,
     fragmentShader: `varying float alpha;
       void main(){
@@ -113,27 +115,40 @@ export function createWater(scene, pixelRatio) {
   const ambient = new THREE.AmbientLight();
   const sunlight = new THREE.DirectionalLight();
   const cave = new THREE.PointLight(0xffffff, 1, 24, 2);
-  scene.add(sky, rays, particles, ambient, sunlight, cave);
+  const flash = new THREE.PointLight(0xffbb44, 0, 3, 2);
+  scene.add(sky, rays, particles, ambient, sunlight, cave, flash);
   return {
-    setLight(preset, mode) {
+    setLight(preset, mode, options) {
       const deep = new THREE.Color(preset.water);
       scene.fog = new THREE.Fog(deep, preset.fogNear, preset.fogFar);
       scene.background = deep;
       sky.material.uniforms.water.value.copy(deep);
       sky.material.uniforms.surface.value.set(preset.surface);
       rays.material.uniforms.strength.value = mode === 0 ? 1 : .52;
+      particles.material.uniforms.night.value = mode;
+      rays.visible = options.lighting && !options.normals;
+      particles.visible = !options.normals;
       ambient.color.set(preset.ambient);
       ambient.intensity = preset.ambientIntensity;
       sunlight.color.set(preset.sun);
       sunlight.intensity = preset.sunIntensity;
       sunlight.position.fromArray(preset.sunPosition);
       cave.color.set(preset.point);
-      cave.intensity = preset.pointIntensity;
+      cave.intensity = options.cave ? preset.pointIntensity : 0;
       cave.position.fromArray(preset.pointPosition);
     },
-    update(seconds, camera) {
-      time.value = seconds;
+    update(game, camera, groups) {
+      time.value = game.time;
       sky.position.copy(camera.position);
+      // Un destello breve sobre el hallazgo más reciente. El efecto se
+      // completa incluso si el reloj del agua está en pausa.
+      flash.intensity = 0;
+      for (const [id, elapsed] of game.discoveries) {
+        flash.position.copy(groups.get(id).object.position);
+        flash.position.y += .62;
+        flash.position.z += .2;
+        flash.intensity = (id === 'chest' ? 6 : 3) * Math.sin(Math.PI * elapsed / game.duration);
+      }
     },
   };
 }

@@ -2,13 +2,17 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { TAU, Geometry, random, rounded, add, sub, times, mix, unit, cross, dot, tube, ellipsoid, rings } from './geometria.mjs';
 import { writeSand } from './arena.mjs';
-import { treasures, fish } from './modelos.mjs';
+import { makeTreasure, makeFauna } from './modelos.mjs';
+import { shipwreck } from './naufragio.mjs';
 
 const scene={materials:{},meshes:{},nodes:[],groups:{}};
 const rand=random(80452), between=(a,b)=>a+(b-a)*rand(), pick=a=>a[Math.floor(rand()*a.length)];
 const {sin,cos,exp,abs}=Math;
 const palette={
   sand:'#fff9e7', limestone:'#557482', basalt:'#304462', shale:'#506880', tinted:'#835671',
+  oak:'#ce8052', timber:'#683d38', copper:'#e69d52', patina:'#53b3a4', iron:'#385266',
+  linen:'#ffdfb1', hemp:'#e8b478', pennant:'#ed4b3d', glass:'#76e1cf', mineral:'#ffc670',
+  seagrass:'#6fc65c', marine:'#219985', frond:'#9fdf72',
   moss:'#319a8f', deepRock:'#39657d', distant:'#427895', rust:'#ff5b46', peach:'#ff916b',
   grotto:'#84504a', ledge:'#426580', amber:'#ffa743', anemone:'#ea467a', lip:'#ffe4ad',
   fan:'#ed7966', fanLight:'#ffaf80', wine:'#bb617a', mauve:'#df80ad', coolLeaf:'#46868b',
@@ -26,6 +30,10 @@ Object.assign(scene.materials.brass,{roughness:.43,metalness:.33});
 Object.assign(scene.materials.pearl,{roughness:.13,metalness:.07,emissive:'#79adff'});
 Object.assign(scene.materials.shellLight,{emissive:'#7c3249'});
 Object.assign(scene.materials.amber,{emissive:'#bf4b0a'});
+Object.assign(scene.materials.glass,{emissive:'#0b6965',roughness:.12});
+Object.assign(scene.materials.mineral,{emissive:'#f47520',roughness:.23});
+Object.assign(scene.materials.copper,{roughness:.57,metalness:.4});
+Object.assign(scene.materials.iron,{roughness:.64,metalness:.38});
 Object.assign(scene.materials.bubble,{roughness:.20,opacity:.23});
 Object.assign(scene.materials.glint,{roughness:.18,opacity:.63,emissive:'#305657'});
 
@@ -168,8 +176,8 @@ function sponges(x,y,z,s,mat='sponge',inCave=false) {
 }
 
 // Plataformas de coral con margen ondulante, dispuestas a distintas alturas como pétalos.
-function plates(x,y,z,s,mat='teal') {
-  y=anchor(x,z,y,s);
+function plates(x,y,z,s,mat='teal',onHull=false) {
+  if (!onHull) y=anchor(x,z,y,s);
   const g=batch(mat);
   for(let j=0;j<6;j++) {
     const a=j*2.4, spread=(j%3)*.25*s;
@@ -210,7 +218,8 @@ function grass(x,y,z,s,mat='kelp',animated=true) {
     }
     for(let j=0;j<rows.length-1;j++) for(let k=0;k<2;k++) {
       const a=rows[j][k],b=rows[j][k+1],c=rows[j+1][k+1],d=rows[j+1][k];
-      g.quad(a,b,c,d);g.quad(d,c,b,a);
+        // Una sola superficie de doble cara evita que se crucen las diagonales del reverso.
+        g.quad(a,b,c,d);
     }
   }
 }
@@ -249,14 +258,14 @@ function brainCoral(x,y,z,s) {
 const locations={
   // x, z, altura sobre la arena, rotación XYZ y escala uniforme
   compass:[-2.92,4.74,.31,[-.68,.18,-.26],1.32],
-  key:[2.85,3.04,.47,[-.67,-.45,-.37],1.66],
-  chest:[3.06,-6.28,.51,[0,-.59,0],1.46],
+  key:[6.49,1.67,.99-ground(6.49,1.67),[-.24,1.38,.11],1.59],
+  chest:[3.06,-6.5,.51,[0,-.59,0],1.46],
   pearl:[-3.32,.30,.48,[-.14,.33,0],1.45],
-  coin:[-.65,-1.72,.265,[-.68,-.29,.32],1.28]
+  coin:[-.65,-1.72,.155,[-.64,-.29,.32],1.19]
 };
 for(const [id,[x,z,h,rotation,size]] of Object.entries(locations)) {
   group(id,'treasure',[x,ground(x,z)+h,z],{rotation,scale:[size,size,size]});
-  treasures[id](mat=>batch(mat,id));
+  makeTreasure(id,group,batch);
 }
 const clear=(x,z,r=.65)=>Object.values(locations).every(([tx,tz])=>Math.hypot(x-tx,z-tz)>r);
 
@@ -264,7 +273,7 @@ const clear=(x,z,r=.65)=>Object.values(locations).every(([tx,tz])=>Math.hypot(x-
 for(const [x,z,rx,h,rz,mat] of [
   [-7,2.0,3.05,2.55,2.0,'limestone'],[-6.7,-2.9,2.9,3.04,2.45,'shale'],[-7.7,-7.2,3.5,3.45,2.4,'basalt'],
   [-6.8,5.95,2.4,1.29,1.44,'shale'],[-4.7,2.95,1.32,.94,1.04,'tinted'],[-3.95,-2.45,1.5,1.13,.95,'limestone'],
-  [7.3,2.4,3.1,2.36,1.95,'shale'],[6.75,5.95,2.15,1.28,1.45,'tinted'],[5.35,.0,2.13,1.66,1.50,'limestone'],
+  [10.3,4.9,1.7,1.4,1.05,'shale'],[7.05,6.76,1.95,1.09,1.25,'tinted'],[7.8,-3,1.6,1.46,1.05,'limestone'],
   [8.8,-6.9,3.7,3.25,2.8,'basalt'],[5.42,-8.1,1.55,1.19,1.13,'shale'],[-1.25,-6.5,1.13,.68,.76,'shale']
 ]) rock(x,ground(x,z)-.22,z,rx,h,rz,mat,true);
 
@@ -273,10 +282,10 @@ rock(2.1,-.45,-9.55,4.45,4.65,1.97,'grotto');
 rock(-.45,-.48,-5.61,1.14,3.94,1.72,'shale',true);
 rock(5.06,-.42,-5.74,1.39,4.35,2.22,'basalt',true);
 rock(2.86,-.45,-3.78,1.19,2.36,.96,'basalt',true);
-rock(2.58,-.28,4.41,.97,1.93,.67,'shale',true);
+rock(2.58,-.28,4.41,.86,1.37,.67,'shale',true);
 for(const dir of [-1,1]) {
   for(let i=0;i<16;i++) {
-    const z=between(-24,9), x=dir*between(9.1,16.5);
+    const z=between(-24,9), x=dir*between(dir>0&&z>-4?14:9.1,16.5);
     rock(x,ground(x,z)-.3,z,between(1.35,3.3),between(1.15,4.0),between(1.4,3.2),pick(['shale','deepRock','limestone']),rand()>.5);
   }
   for(let i=0;i<17;i++) {
@@ -287,7 +296,7 @@ for(const dir of [-1,1]) {
 }
 for(let i=0;i<96;i++) {
   const z=between(-11,8), x=between(-10.5,10.5), s=between(.12,.63);
-  if(!clear(x,z,s+.55)||abs(x)<1.9&&rand()>.35) continue;
+  if(!clear(x,z,s+.55)||abs(x)<1.9&&rand()>.35||x>3.3&&z>-.5&&z<3.8||x>-2&&x<1&&z>4.6&&z<6) continue;
   rock(x,ground(x,z)-s*.18,z,s,s*between(.54,.90),s*between(.62,1.13),pick(['limestone','basalt','shale','tinted']));
 }
 
@@ -316,6 +325,7 @@ function cave() {
   }
 }
 cave();
+shipwreck(batch,ground,footprints);
 
 // Agrupaciones principales: las especies comparten zonas, pero varían de escala, color y silueta.
 const colonies=[
@@ -327,20 +337,20 @@ const colonies=[
   [antlers,-4.0,.18,-.54,.64,'pink'],[plates,-1.16,4,-5.74,.92,'teal'],
   [grass,-7.1,1.96,1.5,1.79,'leaf'],[grass,-6.88,.91,6.4,1.42,'teal'],
   [grass,-5.0,.39,-1.45,1.34,'kelp'],[grass,-7.1,2.34,-3.52,1.63,'jade'],
-  [antlers,7.02,1.91,2.33,1.40,'lilac'],[antlers,6.48,.93,5.40,1.14,'rust'],
-  [antlers,8.11,1.71,1.32,1.86,'peach'],[antlers,5.22,1.38,-.32,1.13,'pink'],
-  [sponges,4.59,.59,.53,.91,'sponge'],[plates,5.12,1.05,.37,1.32,'teal'],
-  [sponges,6.64,1.09,5.81,1.10,'sponge'],[plates,5.27,.88,5.89,1.30,'lilac'],
+  [antlers,10.02,1.11,4.53,1.17,'lilac'],[antlers,6.48,.93,6.60,.87,'rust'],
+  [antlers,10.41,1.11,5.02,1.37,'peach'],[antlers,7.22,1.38,-3.12,1.13,'pink'],
+  [sponges,4.59,.59,.53,.77,'sponge'],[plates,7.12,1.05,-3.37,1.12,'teal'],
+  [sponges,6.64,1.09,6.81,.87,'sponge'],[plates,5.45,.88,6.49,1.16,'lilac'],
   [antlers,4.91,3.1,-5.76,.64,'rust'],[plates,6.39,1.79,-5.25,.96,'teal'],
-  [grass,5.73,.79,5.51,1.17,'leaf'],[grass,5.72,1.30,1.95,1.76,'jade'],
-  [grass,7.39,1.91,2.30,1.86,'kelp'],[grass,3.6,1.27,-3.32,.87,'teal'],
+  [grass,5.73,.79,6.61,1.17,'leaf'],[grass,5.72,1.30,-2.95,1.76,'jade'],
+  [grass,7.39,1.91,-3.30,1.46,'kelp'],[grass,3.6,1.27,-3.32,.87,'teal'],
   [antlers,.21,4,-6.25,.64,'pink'],[grass,-1.58,.18,-6.09,1.03,'kelp']
 ];
 for(const [make,x,y,z,size,mat] of colonies) make(x,y,z,size,mat);
 for(let i=0;i<37;i++) {
   const z=between(-16,5), x=pick([-1,1])*between(8.3,14);
   const make=pick([antlers,plates,grass,sponges]), mat=make===grass?pick(['teal','kelp']):make===sponges?'sponge':pick(['teal','peach','lilac','pink']);
-  make(x,ground(x,z)+between(.27,1.92),z,between(.72,1.57),mat,false);
+  if(x<8 || z<-3 || x>11.9) make(x,ground(x,z)+between(.27,1.92),z,between(.72,1.57),mat,false);
 }
 for(const [x,z,s] of [[-2.66,4.23,.44],[3.34,2.61,.41],[-3.99,.75,.28],[-.88,-2.09,.49],[-.22,-1.74,.32],[-.81,-1.32,.19],[3.83,-3.1,.51]]) {
   rock(x,ground(x,z)-s*.18,z,s,s*.91,s*.67,'limestone');
@@ -349,7 +359,7 @@ for(const [x,z,s,m] of [[-.95,4.82,.31,'peach'],[2.75,2.48,.24,'rust'],[-3.76,1.
 
 seaFan(-5.43,2.07,1.80,1.62,-.19,'rust','fanLight');
 seaFan(-8.11,2.93,-4.62,1.82,.28,'wine','mauve');
-seaFan(6.24,1.73,3.0,1.73,.43,'wine','mauve');
+seaFan(6.24,1.73,6.98,1.28,.43,'wine','mauve');
 seaFan(8.52,2.44,-5.45,1.98,-.56,'rust','fan');
 seaFan(-4.93,.49,5.53,.94,.26,'rust','fan');
 seaFan(3.56,3.78,-5.53,1.04,.18,'wine','mauve');
@@ -357,7 +367,7 @@ seaFan(3.56,3.78,-5.53,1.04,.18,'wine','mauve');
 for(const [x,y,z,s,mat] of [
   [-5.69,1.97,2.65,1.02,'leaf'],[-7.25,2.13,2.49,2.3,'kelp'],[-8.15,2.62,-1.99,1.8,'teal'],
   [-3.90,.91,-2.42,1.05,'jade'],[-4.49,.15,3.96,.72,'leaf'],[-5.27,.27,5.86,.79,'kelp'],
-  [5.14,1.34,.63,1.42,'kelp'],[6.24,1.69,3.36,1.26,'leaf'],[4.30,.20,4.82,.84,'teal'],
+  [4.14,1.34,.63,1.32,'kelp'],[6.24,1.69,4.12,.67,'leaf'],[4.30,.20,4.82,.84,'teal'],
   [2.98,1.45,-3.78,.59,'leaf'],[-4.29,.22,-7.13,1.91,'kelp']
 ]) grass(x,y,z,s,mat,false);
 for(let i=0;i<19;i++) {
@@ -418,6 +428,62 @@ sponges(-1.69,.12,-3.35,.65,'sponge');
 sponges(1.34,0,-7.09,.61,'amber',true);
 rock(-.58,ground(-.58,-1.72)-.11,-1.72,.44,.17,.31,'shale');
 rock(2.98,ground(2.98,3.13)-.14,3.13,.37,.36,.32,'basalt');
+// Cerrar la grieta que dejaba ver el cofre desde arriba, al mirar desde el barco.
+rock(4.58,-.48,-4.71,1.51,4.48,1.52,'basalt');
+plates(8.81,2.02,1.05,.78,'teal',true);
+plates(4.29,2.56,.44,.54,'peach',true);
+plates(9.85,.95,.75,.64,'lilac',true);
+
+// Tres eslabones comparten las secciones de unión. La corriente llega más tarde a la punta.
+function seaweed(x,z,h,phase,material) {
+  const foot=supportY(x,z)-.09;
+  let parent;
+  for(let j=0;j<3;j++) {
+    const id='tallo'+(++plants), unit=h/3;
+    group(id,'plant',parent?[0,unit,0]:[x,foot,z],{
+      ...(parent&&{parent}),phase:phase-j*.28,bend:[.38,.62,.78][j]
+    });
+    const g=batch(material,id);
+    tube(g,[[0,0,0],[0,unit,0]],[.055-.012*j,.043-.012*j],5);
+    for(let k=0;k<6;k++) {
+      const a=phase+(j*6+k)*2.4, len=(.33+rand()*.34)*unit;
+      const blade=[0,.25,.54,.83,1].map(t=>{
+        const r=len*(.73*t+.2*sin(t*3));
+        const p=[r*cos(a),unit*k/6+len*(.27*t+.92*t*t),r*sin(a)];
+        const w=len*(.01+.16*sin(t*Math.PI)), d=[-sin(a)*w,0,cos(a)*w];
+        return [sub(p,d),add(p,[0,.4*w,0]),add(p,d)];
+      });
+      for(let i=1;i<blade.length;i++) for(let side=0;side<2;side++){
+        const [a,b]=blade[i-1].slice(side),[c,d]=blade[i].slice(side);
+        const shade=.49+.2*j+.065*i+.17*side;
+        g.quad(a,b,d,c,undefined,shade);
+      }
+    }
+    parent=id;
+  }
+}
+for(const [x,z,h] of [[-8,0,4.26],[-5.5,-1.6,4.94],[-4.35,-.08,4.6],[-6.5,-4,3.6],
+    [-3.87,-1.22,3.6],[-2.74,-1.56,3.13],[-6.26,-2.07,4.72],[-3.85,1.29,2.8],
+    [-5.15,-5.5,4.61],[-3.48,-4.35,4.38],[-2.88,-4.77,5.36],[9.88,.74,2.53],[4.03,.65,1.83]])
+  seaweed(x,z,h,between(0,TAU),pick(['marine','seagrass','kelp','frond']));
+
+// Drusas facetadas con puntas emisivas. Apoyo explícito en el suelo bajo la bóveda.
+for(const [x,z,h] of [[.92,-6.81,.98],[1.83,-7.37,1.34],[3.82,-5.68,.79],[.33,-4.06,.49]]) {
+  for(let i=0;i<5;i++) {
+    const a=TAU*i/5, size=h*(i===0?1.3:between(.48,1.05));
+    const base=[x+.19*cos(a),ground(x,z)-.15,z+.17*sin(a)];
+    const ridge=(t,r)=>Array.from({length:5},(_,k)=>add(base,[
+      size*(.32*t*cos(a)+r*cos(k*TAU/5)),size*t,size*(.25*t*sin(a)+r*sin(k*TAU/5))]));
+    rings(batch('amber'),[ridge(0,.14),ridge(.74,.115)]);
+    rings(batch('mineral'),[ridge(.74,.115),ridge(1,0)],{caps:false,shade:(_,k)=>.58+.2*k});
+  }
+}
+for(const [x,z,scale] of [[-1.97,3.48,1],[.87,2.25,.8],[1.66,5.94,1],[-.48,.14,.68]]) {
+  for(let i=-3;i<=3;i++) {
+    const p=[x,ground(x,z)+.014,z];
+    tube(batch('lip'),[p,add(p,[scale*.043*i,.015,scale*(.22-.014*i*i)])],[.017,.04],5);
+  }
+}
 
 // Cadena rocosa lejana alrededor del arrecife. Las crestas interrumpen la línea plana del horizonte.
 function distantRidge() {
@@ -437,7 +503,7 @@ distantRidge();
 
 function sandFloor() {
   const coords=[-70,-55,-40,-30,-25,-21,-18];
-  for(let k=-16;k<=16;k+=.4) coords.push(rounded(k));
+  for(let k=-16;k<=16;k+=.32) coords.push(rounded(k));
   coords.push(18,22,29,40,55,70);
   const data={positions:[],normals:[],uvs:[],colors:[],indices:[]};
   for(const z of coords) for(const x of coords) {
@@ -445,11 +511,12 @@ function sandFloor() {
     const n=unit([ground(x-.04,z)-ground(x+.04,z),.08,ground(x,z-.04)-ground(x,z+.04)]);
     const shadow=footprints.reduce((ao,[px,pz,rx,rz])=>{
       const d=((x-px-.08)/(rx+.29))**2+((z-pz+.05)/(rz+.29))**2;
-      return Math.min(ao,1-.86*exp(-.85*d));
+      return Math.min(ao,1-.93*exp(-.82*d));
     },1);
     data.positions.push(x,rounded(y),z);data.normals.push(...n.map(rounded));
     const path = exp(-(((x-.84*sin(z*.59))/3.4)**2));
-    const light = shadow*(.52+.48*path);
+    const forest=exp(-(((x+6)/3.7)**2+((z+2)/4.3)**2));
+    const light = shadow*(.52+.48*path)*(1-.28*forest);
     data.uvs.push(rounded(x/6.6),rounded(z/6.6));
     data.colors.push(rounded(light*light),rounded(light),rounded(.6+.4*light));
   }
@@ -461,12 +528,7 @@ function sandFloor() {
   scene.meshes.floor=data;scene.nodes.push({mesh:'floor',material:'sand',position:[0,0,0]});
 }
 sandFloor();
-for(const [id,species,x,y,z,size,phase] of [
-  ['pez1','clown',-1.85,3.12,4.92,1.02,-.37],['pez2','tang',1.86,4.32,1.55,1.09,2.49],
-  ['pez3','butterfly',-2.05,4.84,-1.39,.92,3.48],['pez4','clown',-.58,3.57,-2.61,.59,5.42]
-]) {
-  group(id,'fish',[x,y,z],{phase,scale:[size,size,size]});fish(mat=>batch(mat,id),species);
-}
+makeFauna(group,batch,ground,scene);
 // Reutilizar dos mallas para todas las burbujas evita duplicar datos en el JSON.
 const orb=new Geometry(),glint=new Geometry();
 ellipsoid(orb,[0,0,0],[1,1,1],9,6);ellipsoid(glint,[-.29,.52,.64],[.19,.135,.10],7,4);

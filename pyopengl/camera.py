@@ -33,6 +33,10 @@ class Camera:
             dz = eye[2] - clamp(eye[2], zone["z"])
             floor = zone["height"] - self.config["clearanceSlope"] * math.hypot(dx, dz)
             eye[1] = max(eye[1], floor)
+        # Las crestas forman un anillo. La rampa se activa solo al alejarse del arrecife.
+        ridge = self.config["ridge"]
+        rise = (math.hypot(eye[0], eye[2]) - ridge["start"]) * ridge["slope"]
+        eye[1] = max(eye[1], min(ridge["height"], rise))
         return eye
 
     def orbit(self, dx, dy):

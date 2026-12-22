@@ -24,7 +24,8 @@ function createCamera(config) {
 function samples(group) {
   const points = [];
   const vertex = new THREE.Vector3();
-  for (const mesh of group.children) {
+  group.traverseVisible((mesh) => {
+    if (!mesh.isMesh) return;
     const geometry = mesh.geometry;
     points.push(geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(mesh.matrixWorld));
     const index = geometry.index, attribute = geometry.getAttribute('position');
@@ -34,7 +35,7 @@ function samples(group) {
       for (let j = i; j < i + 3; j++) point.add(vertex.fromBufferAttribute(attribute, index.getX(j)));
       points.push(point.divideScalar(3).applyMatrix4(mesh.matrixWorld));
     }
-  }
+  });
   return points;
 }
 
@@ -42,6 +43,8 @@ test('la llave y el cofre están detrás de sólidos fijos al empezar', () => {
   const config = loadShared('settings');
   const game = new SearchGame(config.treasures, config.animation.discoverySeconds);
   const world = buildReef(loadShared('reef'));
+  animateGroups(world.groups, game, config.animation);
+  world.reef.updateMatrixWorld(true);
   const { camera } = createCamera(config.camera);
   const ray = new THREE.Raycaster();
   const scenery = world.solids.filter(mesh => mesh.parent === world.reef);
@@ -54,7 +57,7 @@ test('la llave y el cofre están detrás de sólidos fijos al empezar', () => {
       assert.ok(Math.max(Math.abs(screen.x), Math.abs(screen.y), Math.abs(screen.z)) < 1,
         `${name} quedó fuera del encuadre inicial`);
       ray.setFromCamera(screen, camera);
-      const [piece] = ray.intersectObjects(group.children, false);
+      const [piece] = ray.intersectObject(group, true);
       if (!piece) continue;
       const [cover] = ray.intersectObjects(scenery, false);
       assert.ok(cover && cover.distance < piece.distance, `Se ve ${name} desde la cámara inicial`);
@@ -67,6 +70,23 @@ test('la llave y el cofre están detrás de sólidos fijos al empezar', () => {
       blocked++;
     }
     assert.ok(blocked > 0, `Falta la geometría de ${name} en la proyección inicial`);
+  }
+});
+
+test('regresión v2: el arrastre de 105 × 25 no revela la llave bajo la cubierta', () => {
+  const cfg = loadShared('settings');
+  const world = buildReef(loadShared('reef'));
+  const game = new SearchGame(cfg.treasures, cfg.animation.discoverySeconds);
+  animateGroups(world.groups, game, cfg.animation);
+  world.reef.updateMatrixWorld(true);
+  const rig = createCamera(cfg.camera);
+  rig.rotate(105, 25);
+  const ray = new THREE.Raycaster();
+  const points = samples(world.groups.get('key').object);
+  assert.ok(points.length > 0);
+  for (const point of points) {
+    ray.setFromCamera(point.project(rig.camera), rig.camera);
+    assert.notEqual(pickTreasure(ray, world), 'key');
   }
 });
 
@@ -101,7 +121,7 @@ function findAccessibleClick(id, world, rig) {
   rig.dolly(Math.exp(-10 * rig.config.zoomFactor));
   const speed = rig.config.rotateSpeed;
   for (const pitch of [.25, .6, .9]) {
-    for (const yaw of [0, -.55, .55, -1, 1]) {
+    for (const yaw of [0, -.55, .55, -1, 1, 1.5]) {
       rig.rotate((rig.yaw - yaw) / speed, (pitch - rig.pitch) / speed);
       if (findClick()) return true;
     }

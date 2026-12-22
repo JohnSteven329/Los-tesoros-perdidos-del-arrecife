@@ -6,7 +6,7 @@ import numpy as np
 
 from animation import AnimatedGroups
 from camera import Camera
-from game import Game
+from game import Game, MODES, clock_text
 from interaction import Pointer
 from scene import read_json
 
@@ -25,13 +25,63 @@ class ExpeditionTests(unittest.TestCase):
         self.assertTrue(game.won)
         self.assertFalse(game.show_victory)
         game.paused = True
-        game.advance(1.2)
+        game.advance(self.settings["animation"]["discoverySeconds"])
         self.assertEqual(game.water_time, 0)
         self.assertTrue(game.show_victory)
         game.reset()
         self.assertFalse(game.won)
         self.assertFalse(game.paused)
         self.assertEqual(game.fps.frames, 0)
+
+    def test_expedition_clock_and_free_exploration(self):
+        game = self.game
+        game.advance(105.4)
+        self.assertEqual(clock_text(game.elapsed), "01:45")
+        game.paused = True
+        for key in reversed(game.names):
+            game.discover(key)
+            game.advance(1)
+        self.assertFalse(game.show_victory)
+        game.advance(1)
+        self.assertTrue(game.show_victory)
+        game.continue_exploring()
+        self.assertFalse(game.show_victory or game.paused)
+        self.assertTrue(game.won)
+        game.advance(2)
+        self.assertEqual(game.water_time, 107.4)
+        self.assertEqual(game.elapsed, 105.4)
+        game.reset()
+        self.assertEqual(game.elapsed, 0)
+        self.assertFalse(game.exploring)
+
+    def test_progressive_hints_skip_discoveries(self):
+        game = self.game
+        pending = list(game.names)[1:]
+        game.discover("compass")
+        for i in (0, 1, 1):
+            for key in pending:
+                self.assertEqual(game.hint(), key)
+                self.assertIn(game.catalog[key]["hints"][i], game.message)
+        for key in pending:
+            game.discover(key)
+        self.assertIsNone(game.hint())
+        self.assertEqual(game.hints_used, 12)
+        game.reset()
+        self.assertEqual(game.hints_used, 0)
+        self.assertEqual(game.hint(), "compass")
+
+    def test_laboratory_is_reversible_while_paused(self):
+        game = self.game
+        game.discover("coin")
+        game.paused, game.light = True, 1
+        self.assertEqual(set(MODES), {f"f{i}" for i in range(1, 7)})
+        for key in MODES:
+            game.toggle_mode(key)
+        self.assertEqual(game.tech, set(MODES))
+        for key in MODES:
+            game.toggle_mode(key)
+        self.assertFalse(game.tech)
+        self.assertEqual((game.paused, game.light, list(game.found)), (True, 1, ["coin"]))
 
     def test_discovery_transform(self):
         config = self.settings["animation"]
@@ -96,6 +146,12 @@ class ExpeditionTests(unittest.TestCase):
         self.assertGreater(camera.eye[1], 5.57 + camera.config["near"])
         camera.reset()
         np.testing.assert_allclose(camera.eye, start)
+
+    def test_clearance_at_outer_ridge(self):
+        camera = Camera(self.settings["camera"])
+        camera.target[:] = [8, 2, -7.55]
+        camera.yaw, camera.pitch, camera.distance = 2.328, .12, 25
+        self.assertGreater(camera.eye[1], 6.1 + camera.config["near"])
 
     def test_fps_uses_total_frames_over_time(self):
         for dt in [.01, .02, .02, .05]:

@@ -52,6 +52,10 @@ export class ReefCamera {
       const floor = zone.height - this.config.clearanceSlope * Math.hypot(dx, dz);
       eye.y = Math.max(eye.y, floor);
     }
+    // Al retroceder hasta el anillo exterior se supera su cresta de forma gradual.
+    const ridge = this.config.ridge;
+    const rise = (Math.hypot(eye.x, eye.z) - ridge.start) * ridge.slope;
+    eye.y = Math.max(eye.y, Math.min(ridge.height, rise));
     this.camera.lookAt(this.target);
     this.camera.updateMatrixWorld(true);
   }
@@ -127,7 +131,10 @@ export function bindControls(canvas, rig, actions) {
     rig.dolly(Math.exp(step * rig.config.zoomFactor));
   }, { passive: false });
 
-  const shortcuts = { KeyP: actions.pause, KeyL: actions.light, KeyC: actions.home };
+  const shortcuts = {
+    KeyP: actions.pause, KeyL: actions.light, KeyC: actions.home,
+    KeyM: actions.audio, KeyT: actions.timer, KeyH: actions.hint,
+  };
   window.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
     if (event.code === 'Escape' && !event.repeat) {
@@ -138,7 +145,11 @@ export function bindControls(canvas, rig, actions) {
       clear();
       actions.reset();
     } else if (!actions.blocked()) {
-      if (moves.includes(event.code)) {
+      // F5 y F1 pertenecen al navegador fuera del visor.
+      if (/^F[1-6]$/.test(event.code) && canvas.parentElement.contains(document.activeElement)) {
+        event.preventDefault();
+        if (!event.repeat) actions.mode(event.code);
+      } else if (moves.includes(event.code)) {
         event.preventDefault();
         held.add(event.code);
       } else if (Object.hasOwn(shortcuts, event.code) && !event.repeat) {

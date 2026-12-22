@@ -8,35 +8,70 @@ import { buildReef, pickTreasure } from './world.js';
 import { animateGroups } from './animation.js';
 import { createWater } from './water.js';
 import { readBenchmark } from './benchmark.js';
+import { defaults, modes, instrumentMaterials } from './laboratory.js';
+import { OceanSound } from './audio.js';
 
 const canvas = document.querySelector('#reef');
 const game = new SearchGame(config.treasures, config.animation.discoverySeconds);
 const meter = new FrameMeter();
 const rig = new ReefCamera(config.camera);
 const benchmark = readBenchmark(window.location.search);
-let water, world;
+const sound = new OceanSound();
+let options = defaults(), showTimer = true;
+let water, world, materials, renderer;
 let lastFrame = null;
 
 function refresh() {
-  ui.update({ found: [...game.found], paused: game.paused, light: game.light, fps: Math.round(meter.fps), average: meter.average });
+  ui.update(game, meter, options, showTimer, sound.enabled);
+  if (world && options.stats) ui.metrics(game, meter, world, rig, renderer.info.render, options);
+}
+
+function applyModes() {
+  water?.setLight(config.lights[game.light], game.light, options);
+  materials?.apply(options, game.light);
+  refresh();
 }
 
 const actions = {
-  pause() { game.paused = !game.paused; refresh(); },
+  explore() {
+    if (game.paused) actions.pause();
+    ui.notify('Exploración libre · Pulsa R para volver a jugar.');
+  },
+  pause() {
+    game.paused = !game.paused;
+    sound.pause(game.paused);
+    refresh();
+  },
   light() {
     game.light = (game.light + 1) % config.lights.length;
-    water?.setLight(config.lights[game.light], game.light);
-    refresh();
+    applyModes();
+  },
+  async audio() {
+    try { await sound.toggle(); refresh(); }
+    catch { ui.notify('No se pudo activar el sonido en este dispositivo. Puedes seguir explorando.'); }
+  },
+  timer() { showTimer = !showTimer; refresh(); },
+  hint() {
+    const hint = game.hint();
+    ui.notify(hint ? `Pista ${game.hintsUsed} · ${hint}` : 'Ya recuperaste los cinco tesoros.', 6500);
+  },
+  mode(code) {
+    const { key, label } = modes[code];
+    options[key] = !options[key];
+    applyModes();
+    ui.notify(`${code} · ${label} · ${options[key] ? 'Sí' : 'No'}`, 1700);
   },
   reset() {
     game.reset();
     rig.reset();
     meter.reset();
     lastFrame = null;
-    water?.setLight(config.lights[0], 0);
+    options = defaults();
+    showTimer = true;
+    sound.pause(false);
     if (world) animateGroups(world.groups, game, config.animation);
     ui.reset();
-    refresh();
+    applyModes();
   },
   home() {
     rig.reset();
@@ -53,12 +88,11 @@ async function loadScene() {
 }
 
 async function start() {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
   const ratio = benchmark ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(ratio);
   const scene = new THREE.Scene();
   water = createWater(scene, ratio);
-  water.setLight(config.lights[game.light], game.light);
   // El tamaño CSS del visor puede cambiar sin que cambie el de la ventana.
   function resize() {
     const viewport = canvas.parentElement;
@@ -83,6 +117,8 @@ async function start() {
   sand.colorSpace = THREE.SRGBColorSpace;
   sand.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   world = buildReef(data, sand);
+  materials = instrumentMaterials(world.materials);
+  applyModes();
   scene.add(world.reef);
   const raycaster = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
@@ -96,13 +132,14 @@ async function start() {
     world.reef.updateMatrixWorld(true);
     const id = pickTreasure(raycaster, world);
     if (game.discover(id)) {
-      ui.notify(`Has encontrado un tesoro: ${game.names.get(id)}.`);
+      sound.play(id);
+      ui.notify(`Tesoro encontrado · ${game.names.get(id)}`);
       refresh();
     }
   }
   const enableControls = () => bindControls(canvas, rig, { ...actions, pick, escape: () => ui.escape(), blocked: () => ui.blocked() });
   let moveCamera = benchmark ? null : enableControls();
-  const buttons = document.querySelectorAll('.scene-actions button,.reset-btn');
+  const buttons = document.querySelectorAll('#viewport button:not([data-action="dismiss"]),.reset-btn');
   if (benchmark) buttons.forEach(button => { button.disabled = true; });
   let contextLost = false;
   canvas.addEventListener('webglcontextlost', (event) => {
@@ -112,9 +149,11 @@ async function start() {
   });
   document.addEventListener('visibilitychange', () => {
     lastFrame = null;
+    sound.pause(document.hidden || game.paused);
     if (benchmark && !benchmark.complete) {
       benchmark.restart();
       game.time = 0;
+      game.elapsed = 0;
     }
   });
 
@@ -127,10 +166,14 @@ async function start() {
     moveCamera?.(Math.min(seconds, .1));
     game.advance(seconds);
     animateGroups(world.groups, game, config.animation);
-    water.update(game.time, rig.camera);
+    water.update(game, rig.camera, world.groups);
+    materials.update(game.time);
     renderer.render(scene, rig.camera);
-    if (meter.sample(seconds)) refresh();
-    if (game.takeVictory()) ui.victory();
+    if (meter.sample(seconds) || Math.floor(game.elapsed) !== Math.floor(game.elapsed - seconds) && !game.paused && !game.complete) refresh();
+    if (game.takeVictory()) {
+      sound.play('victory');
+      ui.victory(game);
+    }
     if (benchmark && !benchmark.complete) {
       const result = benchmark.frame(performance.now() / 1000);
       if (result) {

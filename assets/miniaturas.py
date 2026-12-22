@@ -26,12 +26,22 @@ def thumbnail(reef, treasure, angles):
     light = np.array([-.45, .7, .72])
     light /= np.linalg.norm(light)
     for node in reef["nodes"]:
-        if node.get("group") != treasure:
+        # Los pivotes de la tapa y de la valva son locales al tesoro.
+        # Se dibujan en reposo y sin la transformación del tesoro en el mundo.
+        joint = node.get("group")
+        chain = []
+        while joint and joint != treasure:
+            spec = reef["groups"][joint]
+            chain.append(spec)
+            joint = spec.get("parent")
+        if joint != treasure:
             continue
         mesh = reef["meshes"][node["mesh"]]
-        local = rotation(*node.get("rotation", (0, 0, 0)))
-        points = np.array(mesh["positions"]).reshape(-1, 3) * node.get("scale", (1, 1, 1))
-        points = (points @ local.T + node["position"]) @ camera.T
+        points = np.array(mesh["positions"]).reshape(-1, 3)
+        for spec in [node, *chain]:
+            local = rotation(*spec.get("rotation", (0, 0, 0)))
+            points = (points * spec.get("scale", (1, 1, 1))) @ local.T + spec["position"]
+        points = points @ camera.T
         rgb = bytes.fromhex(reef["materials"][node["material"]]["color"][1:])
         for indices in np.array(mesh["indices"]).reshape(-1, 3):
             tri = points[indices]

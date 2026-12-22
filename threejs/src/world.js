@@ -15,8 +15,13 @@ export function buildReef(data, sand = null) {
     const object = new THREE.Group();
     object.name = id;
     place(object, spec);
-    reef.add(object);
+    if (spec.type === 'treasure') object.userData.treasure = id;
     groups.set(id, { object, spec });
+  }
+  // Los pivotes de cola, valva y bisagra son locales respecto a su grupo padre.
+  for (const { object, spec } of groups.values()) {
+    const parent = spec.parent ? groups.get(spec.parent).object : reef;
+    parent.add(object);
   }
 
   const geometries = new Map();
@@ -52,18 +57,27 @@ export function buildReef(data, sand = null) {
     place(object, node);
     const group = groups.get(node.group);
     (group?.object ?? reef).add(object);
-    if (group?.spec.type === 'treasure') object.userData.treasure = node.group;
+    for (let parent = object.parent; parent; parent = parent.parent) {
+      if (parent.userData.treasure) object.userData.treasure = parent.userData.treasure;
+    }
     if (node.solid !== false) solids.push(object);
   }
   reef.updateMatrixWorld(true);
-  return { reef, groups, solids };
+  // Contar cada instancia de una malla una vez, igual que en escritorio.
+  const triangles = data.nodes.reduce((sum, node) => sum + geometries.get(node.mesh).index.count / 3, 0);
+  return { reef, groups, solids, materials, triangles, meshes: geometries.size };
+}
+
+function visible(object) {
+  for (let node = object; node; node = node.parent) if (!node.visible) return false;
+  return true;
 }
 
 /** Una roca delante del tesoro gana la prueba de distancia igual que en el búfer de profundidad. */
 export function pickTreasure(raycaster, world) {
   const hits = raycaster.intersectObjects(world.solids, false);
   for (const { object } of hits) {
-    if (!object.visible || !object.parent.visible) continue;
+    if (!visible(object)) continue;
     return object.userData.treasure ?? null;
   }
   return null;
