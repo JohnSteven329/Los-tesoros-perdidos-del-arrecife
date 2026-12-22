@@ -24,9 +24,16 @@ class Camera:
     @property
     def eye(self):
         cp = math.cos(self.pitch)
-        return self.target + self.distance * np.array([
+        eye = self.target + self.distance * np.array([
             cp * math.sin(self.yaw), math.sin(self.pitch), cp * math.cos(self.yaw),
         ])
+        # Subir gradualmente al acercarse al techo de la cueva o a los bancos altos.
+        for zone in self.config["rockZones"]:
+            dx = eye[0] - clamp(eye[0], zone["x"])
+            dz = eye[2] - clamp(eye[2], zone["z"])
+            floor = zone["height"] - self.config["clearanceSlope"] * math.hypot(dx, dz)
+            eye[1] = max(eye[1], floor)
+        return eye
 
     def orbit(self, dx, dy):
         speed = self.config["rotateSpeed"]

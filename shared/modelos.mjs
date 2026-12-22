@@ -30,15 +30,22 @@ function compass(part) {
   relief(part('ivory'),[[0,-.215],[-.056,0],[.018,.045],[.06,.005]],.092,.018);
   relief(part('red'),[[0,.236],[.057,0],[-.012,-.039],[-.057,.002]],.093,.018);
   disk(part('gold'),[0,0,.108],.034,.018,12);
+  // Rosa de los vientos grabada en el reverso, visible durante el giro.
+  hoop(part('gold'),[0,0,-.054],.273,.018);
+  const rose=Array.from({length:16},(_,i)=>{
+    const a=TAU*i/16, r=i%2?.066:i%4?.141:.227;
+    return [r*Math.cos(a),r*Math.sin(a)];
+  });
+  relief(part('gold'),rose,-.055,.011);
 }
 
 function key(part) {
-  hoop(part('gold'),[-.23,.16,0],.145,.067,16);
-  tube(part('gold'),[[-.15,.062,0],[.28,-.33,0]],[.043,.049],8);
+  hoop(part('gold'),[-.23,.16,0],.145,.082,16);
+  tube(part('gold'),[[-.15,.062,0],[.28,-.33,0]],[.057,.058],8);
   for(const [x,y] of [[.13,-.195],[.235,-.286]]) {
     tube(part('gold'),[[x,y,0],[x+.095,y+.113,0]],[.039,.04],5);
   }
-  tube(part('brass'),[[-.11,.076,0],[-.048,.002,0]],[.065,.063],8);
+  tube(part('brass'),[[-.11,.076,0],[-.048,.002,0]],[.078,.074],8);
 }
 
 function chest(part) {
@@ -71,7 +78,7 @@ function chest(part) {
 // Valvas festoneadas con estrías radiales. La perla forma el centro de esta miniatura.
 function pearl(part) {
   for(const upper of [false,true]) {
-    const base=[0,-.16,-.13], tilt=upper?1.10:-.18, side=upper?.95:1;
+    const base=[0,-.16,-.13], tilt=upper?1.32:-.08, side=upper?1.04:1;
     const shell=(i,t)=>{
       const a=-1.32+2.64*i/24, r=(.53+.021*Math.cos(i*Math.PI))*t*side;
       return add(base,[r*Math.sin(a),r*Math.cos(a)*Math.sin(tilt)-.065*Math.sin(Math.PI*t),r*Math.cos(a)*Math.cos(tilt)]);
@@ -79,7 +86,7 @@ function pearl(part) {
     for(let i=0;i<24;i++) for(let band=0;band<3;band++) {
       const a=shell(i,band/3), b=shell(i+1,band/3), c=shell(i+1,(band+1)/3), d=shell(i,(band+1)/3);
       const g=part(i%4<2?'shell':'shellLight');
-      g.quad(a,b,c,d,[0,1,upper?1:0]);g.quad(a,b,c,d,[0,-1,upper?-1:0]);
+      g.quad(a,b,c,d,[0,upper?-.23:1,upper?1:0]);g.quad(a,b,c,d,[0,upper?.23:-1,upper?-1:0]);
     }
   }
   ellipsoid(part('pearl'),[0,.025,.076],[.178,.182,.178],16,10);

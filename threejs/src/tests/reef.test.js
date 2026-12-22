@@ -7,11 +7,20 @@ import { ReefCamera } from '../camera.js';
 import { SearchGame } from '../game.js';
 import { animateGroups } from '../animation.js';
 
+const viewport = { width: 936, height: 594 };
+
 function loadShared(name) {
   return JSON.parse(readFileSync(new URL(`../../../shared/${name}.json`, import.meta.url)));
 }
 
-// Centros y puntos interiores de triángulos dan candidatos reales para clics cerca de los bordes.
+function createCamera(config) {
+  const rig = new ReefCamera(config);
+  rig.camera.aspect = viewport.width / viewport.height;
+  rig.camera.updateProjectionMatrix();
+  return rig;
+}
+
+// Las muestras se derivan de la geometría para no fijar coordenadas de pantalla.
 function samples(group) {
   const points = [];
   const vertex = new THREE.Vector3();
@@ -29,48 +38,88 @@ function samples(group) {
   return points;
 }
 
+test('la llave y el cofre están detrás de sólidos fijos al empezar', () => {
+  const config = loadShared('settings');
+  const game = new SearchGame(config.treasures, config.animation.discoverySeconds);
+  const world = buildReef(loadShared('reef'));
+  const { camera } = createCamera(config.camera);
+  const ray = new THREE.Raycaster();
+  const scenery = world.solids.filter(mesh => mesh.parent === world.reef);
+  for (const id of ['key', 'chest']) {
+    const name = game.names.get(id);
+    const group = world.groups.get(id).object;
+    let blocked = 0;
+    for (const point of samples(group)) {
+      const screen = point.project(camera);
+      assert.ok(Math.max(Math.abs(screen.x), Math.abs(screen.y), Math.abs(screen.z)) < 1,
+        `${name} quedó fuera del encuadre inicial`);
+      ray.setFromCamera(screen, camera);
+      const [piece] = ray.intersectObjects(group.children, false);
+      if (!piece) continue;
+      const [cover] = ray.intersectObjects(scenery, false);
+      assert.ok(cover && cover.distance < piece.distance, `Se ve ${name} desde la cámara inicial`);
+      if (!blocked) {
+        const hit = pickTreasure(ray, world);
+        assert.equal(hit, null, `Un clic atravesó el sólido delante de ${name}`);
+        assert.equal(game.discover(hit), false);
+        assert.equal(game.found.size, 0);
+      }
+      blocked++;
+    }
+    assert.ok(blocked > 0, `Falta la geometría de ${name} en la proyección inicial`);
+  }
+});
+
 function findAccessibleClick(id, world, rig) {
   const ray = new THREE.Raycaster();
   const group = world.groups.get(id).object;
   const points = samples(group);
   const camera = rig.camera;
+  // Probar primero el centro y los extremos, luego completar los 9 × 9 píxeles.
+  const offsets = [0, -4, 4, -3, -2, -1, 1, 2, 3];
   function findClick() {
     for (const point of points) {
       const projected = point.clone().project(camera);
-      if (Math.max(Math.abs(projected.x), Math.abs(projected.y), Math.abs(projected.z)) >= 1) continue;
-      ray.setFromCamera(projected, camera);
-      if (pickTreasure(ray, world) === id) return true;
+      if (Math.abs(projected.z) >= 1) continue;
+      const centerX = Math.floor((projected.x + 1) * viewport.width / 2) + .5;
+      const centerY = Math.floor((projected.y + 1) * viewport.height / 2) + .5;
+      const clear = offsets.every(dy => offsets.every(dx => {
+        const x = 2 * (centerX + dx) / viewport.width - 1;
+        const y = 2 * (centerY + dy) / viewport.height - 1;
+        if (Math.abs(x) >= 1 || Math.abs(y) >= 1) return false;
+        ray.setFromCamera({ x, y }, camera);
+        return pickTreasure(ray, world) === id;
+      }));
+      if (clear) return true;
     }
     return false;
   }
   rig.reset();
-  if (findClick()) return true;
+  if (id === 'compass') return findClick();
   // Los puntos de observación se obtienen usando sólo los mismos movimientos que en el juego.
   rig.pan(group.position.x - rig.target.x, rig.target.z - group.position.z);
-  rig.dolly(0.5);
-  for (const pitch of [0.25, 0.65, 1]) {
-    rig.rotate(0, (pitch - rig.pitch) / rig.config.rotateSpeed);
-    for (let n = 0; n < 8; n++) {
+  rig.dolly(Math.exp(-10 * rig.config.zoomFactor));
+  const speed = rig.config.rotateSpeed;
+  for (const pitch of [.25, .6, .9]) {
+    for (const yaw of [0, -.55, .55, -1, 1]) {
+      rig.rotate((rig.yaw - yaw) / speed, (pitch - rig.pitch) / speed);
       if (findClick()) return true;
-      rig.rotate(Math.PI / 4 / rig.config.rotateSpeed, 0);
     }
   }
   return false;
 }
 
-test('cinco clics sin obstrucción desde cámaras alcanzables en el arrecife real', (t) => {
+test('brújula al inicio y cinco zonas de clic amplias en el arrecife real', (t) => {
   const config = loadShared('settings');
   const world = buildReef(loadShared('reef'));
-  const rig = new ReefCamera(config.camera);
-  rig.camera.aspect = 16 / 9;
-  rig.camera.updateProjectionMatrix();
+  const rig = createCamera(config.camera);
   const game = new SearchGame(config.treasures, config.animation.discoverySeconds);
-  for (const { id } of config.treasures) {
+  for (const { id, name } of config.treasures) {
     animateGroups(world.groups, game, config.animation);
     world.reef.updateMatrixWorld(true);
-    assert.ok(findAccessibleClick(id, world, rig), `Tesoro inaccesible: ${id}`);
+    assert.ok(findAccessibleClick(id, world, rig), `Falta una zona de clic cómoda para ${name}`);
     assert.ok(game.discover(id));
-    t.diagnostic(`Clic en ${id} desde (${rig.camera.position.toArray().map(v => v.toFixed(1)).join(', ')}).`);
+    t.diagnostic(`Clic en ${name} desde (${rig.camera.position.toArray().map(v => v.toFixed(1)).join(', ')}).`);
     game.advance(game.duration);
   }
   assert.ok(game.takeVictory());

@@ -33,6 +33,20 @@ class ExpeditionTests(unittest.TestCase):
         self.assertFalse(game.paused)
         self.assertEqual(game.fps.frames, 0)
 
+    def test_discovery_transform(self):
+        config = self.settings["animation"]
+        groups = AnimatedGroups({"coin": {"type": "treasure", "position": [1, 2, 3]}}, config)
+        start = groups.frame(self.game)["coin"]
+        self.game.discover("coin")
+        self.game.advance(config["discoverySeconds"] / 2)
+        middle = groups.frame(self.game)["coin"]
+        self.assertAlmostEqual(middle[1, 3], 2 + config["discoveryLift"], places=5)
+        self.assertAlmostEqual(middle[0, 0], -(1 + config["discoveryGrowth"]))
+        self.game.advance(config["discoverySeconds"] / 2)
+        self.assertNotIn("coin", groups.frame(self.game))
+        self.game.reset()
+        np.testing.assert_allclose(groups.frame(self.game)["coin"], start)
+
     def test_animation_delta_and_pause(self):
         defaults = {"position": [0, 1, 0], "phase": .5}
         animated = AnimatedGroups({g: {**defaults, "type": g} for g in ["fish", "bubble", "plant"]},
@@ -72,6 +86,16 @@ class ExpeditionTests(unittest.TestCase):
             self.assertGreater(camera.eye[1], 0)
             projected = camera.view_projection(1280, 720) @ np.append(camera.target, 1.)
             np.testing.assert_allclose(projected[:2], 0, atol=1e-5)
+
+    def test_orbit_above_cave(self):
+        camera = Camera(self.settings["camera"])
+        start = camera.eye
+        camera.pan(1, 0, 2 / camera.config["panSpeed"])
+        camera.orbit(628, 59)
+        camera.zoom(10)
+        self.assertGreater(camera.eye[1], 5.57 + camera.config["near"])
+        camera.reset()
+        np.testing.assert_allclose(camera.eye, start)
 
     def test_fps_uses_total_frames_over_time(self):
         for dt in [.01, .02, .02, .05]:

@@ -52,7 +52,7 @@ h1 em { color:var(--mint); font-weight:600 }
 .secondary:hover { border-color:var(--mint); background:#203830 }
 .dashboard { display:grid; grid-template-columns:minmax(0,2.38fr) minmax(285px,1fr); gap:19px; align-items:stretch }
 .panel { border:1px solid var(--edge); border-radius:10px; background:var(--panel) }
-.viewer { margin:0; display:flex;flex-direction:column; overflow:hidden; min-width:0 }
+.viewer { margin:0; display:flex;flex-direction:column; overflow:hidden; min-width:0; container-type:inline-size }
 .viewport { position:relative; isolation:isolate; min-height:385px; flex:1; overflow:hidden; background:#1c6b75 }
 #reef { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab }
 #reef:active { cursor:grabbing }
@@ -66,6 +66,9 @@ h1 em { color:var(--mint); font-weight:600 }
 .viewer-caption { position:absolute; z-index:1; left:20px; bottom:17px; color:#faf8ee; pointer-events:none }
 .viewer-caption .location { font-size:9px; color:#d4eee2; margin-bottom:2px; gap:5px }
 .viewer-caption>span { font:600 24px/1.15 var(--display) }
+#view-progress { display:none }
+.viewport:is(:fullscreen,.expanded) .view-name { display:none }
+.viewport:is(:fullscreen,.expanded) #view-progress { display:block }
 .instrument-bar { min-height:38px; padding:7px 16px; gap:16px; background:#102027; border-top:1px solid #33494c; color:#aabbba; font:500 10px var(--mono) }
 .instrument-bar>span { gap:6px }
 .instrument-bar svg { width:15px;height:15px;color:var(--mint) }
@@ -119,9 +122,35 @@ dialog::backdrop { background:#020e13b8; backdrop-filter:blur(4px) }
 #dialog-content kbd { display:inline-block; min-width:27px; text-align:center }
 #dialog-content .credits { border-top:1px solid var(--edge); padding-top:15px; font-size:12px; line-height:1.6 }
 .dialog-action { margin-top:19px; background:var(--mint); color:#14332b; font-weight:700; border-radius:5px; padding:10px 18px }
-.viewport:fullscreen,.viewport.expanded { height:100%; width:100%; background:#164b59 }
+.viewport:fullscreen,.viewport.expanded { height:100%; min-height:0; width:100%; background:#164b59 }
 .viewport.expanded { position:fixed; inset:0; z-index:20 }
 @media(min-width:1500px) { .viewport { min-height:490px }.journal { padding:26px 25px 9px }.specimen{ min-height:67px }.thumb { width:55px; height:50px } }
+@media(min-width:1001px) {
+  .viewport { min-height:max(385px,55cqi) }
+  .journal { display:flex; flex-direction:column }
+  #treasure-list { flex:auto; display:grid; grid-auto-rows:1fr }
+}
 @media(max-width:1000px) { .wrap { padding-inline:25px }.dashboard { grid-template-columns:minmax(0,1.9fr) minmax(255px,1fr);gap:13px }.journal{padding:18px 15px 5px}.controls{gap:15px;padding:15px}.controls-title{padding-right:15px}.controls li{gap:7px}.nav-inner{height:62px} }
 @media(max-width:720px) { .wrap{padding-inline:16px}.nav-inner{gap:20px}.brand{font-size:21px;gap:7px}.brand img{width:30px;height:30px}.platform{display:none}nav{margin-left:auto;gap:16px}.nav-link{font-size:13px}.intro{padding:25px 0 18px;align-items:flex-start;gap:10px}.intro p{font-size:14px}.reset-btn{padding:8px;font-size:12px;gap:5px}.dashboard{grid-template-columns:1fr}.viewport{min-height:clamp(320px,69vw,425px)}.journal{padding:18px 18px 7px}.journal h2{font-size:31px}.specimen{min-height:53px}.controls{display:block}.controls-title{border:0; padding:0;margin-bottom:14px}.controls ul{grid-template-columns:repeat(2,1fr);gap:12px}.notice{top:54px;max-width:80%}footer.wrap{gap:10px;align-items:flex-start}footer>span:first-child{max-width:70%;display:block}.intro h1{font-size:40px}.eyebrow{font-size:9px}.segments{margin-bottom:5px} }
 @media(max-width:410px) { .nav-inner{gap:8px}.nav-link{font-size:12px}nav{gap:9px}.brand{font-size:18px}.intro{position:relative;padding-top:28px}.reset-btn{font-size:0;align-self:flex-start}.reset-btn svg{width:16px;height:16px}.viewer-caption>span{font-size:20px}.instrument-bar{gap:7px;padding-inline:9px} }
+@container (max-width:600px) {
+  .notice { top:64px; max-width:calc(100% - 28px); font-size:13px }
+  .notice button { width:32px; height:32px }
+}
+@media(max-width:720px) {
+  .viewer-caption .view-name { display:none }
+  #view-progress { display:block }
+  #dialog-content { padding:20px }
+  #dialog-content dl { column-gap:12px }
+}
+@media(pointer:coarse) {
+  .glass, .reset-btn { min-width:42px; min-height:42px }
+  .scene-actions { bottom:12px; right:12px }
+  .expand { top:12px; right:12px }
+}
+@media(max-width:360px) {
+  .viewer-caption { left:12px; bottom:14px }
+  .instrument-bar .average { padding-left:6px }
+  .light-label svg { display:none }
+  .nav-link.active { display:none }
+}

@@ -5,6 +5,26 @@ import math
 import numpy as np
 
 
+def click_center(mask, code, view, margin=4):
+    """Busca un cuadrado continuo de 9 × 9 píxeles por defecto a 594 px de alto."""
+    rows, cols = np.nonzero(mask == code)
+    if not rows.size:
+        return None
+    y, x = rows.min(), cols.min()
+    crop = mask[y:rows.max() + 1, x:cols.max() + 1] == code
+    margin = max(1, round(view.height * margin / 594))
+    side = margin * 2 + 1
+    if min(crop.shape) < side:
+        return None
+    windows = np.lib.stride_tricks.sliding_window_view(crop, (side, side))
+    centers = np.argwhere(windows.all(axis=(-2, -1)))
+    if not centers.size:
+        return None
+    row, col = centers[len(centers) // 2] + margin
+    # OpenGL cuenta las filas desde abajo y pygame desde arriba.
+    return view.x + int(x + col), view.bottom - 1 - int(y + row)
+
+
 def verify(pygame, gl, camera, game, groups, renderer, hud, capture):
     size, view = hud.size, hud.view
     viewport = (view.x, size[1] - view.bottom, view.width, view.height)
@@ -45,42 +65,44 @@ def verify(pygame, gl, camera, game, groups, renderer, hud, capture):
         raise RuntimeError("La imagen de la escena varía al pausar las animaciones.")
     game.reset()
 
-    # Busca píxeles visibles desde cámaras permitidas y vuelve a seleccionarlos
-    # por la misma vía que utiliza un clic del usuario.
-    found_opaque_cover = False
-    for yaw in (0, .6, -.6, 1.25, -1.25, math.pi, 2, -2):
-        for pitch in (.19, .48, .92):
-            camera.yaw, camera.pitch = yaw, pitch
-            visible = mask()
-            if not found_opaque_cover:
-                bare = mask(True)
-                covered = np.argwhere((bare > 0) & (visible == 0))
-                if covered.size:
-                    row, col = covered[len(covered)//2]
-                    pt = (view.x + int(col), view.bottom - 1 - int(row))
-                    if renderer.select(pt, view, size[1], camera, groups.frame(game), game) is not None:
-                        raise RuntimeError("Un tesoro se seleccionó a través de un sólido.")
-                    found_opaque_cover = True
-            for key, code in renderer.treasure_ids.items():
-                if key in game.found:
-                    continue
-                exposed = np.argwhere(visible == code)
-                if not exposed.size:
-                    continue
-                row, col = exposed[len(exposed)//2]
-                pt = (view.x + int(col), view.bottom - 1 - int(row))
-                hit = renderer.select(pt, view, size[1], camera, groups.frame(game), game)
-                if hit != key or not game.discover(hit) or game.discover(hit):
-                    raise RuntimeError(f"Error de selección o registro para {key}.")
-            if game.won and found_opaque_cover:
-                break
-        if game.won and found_opaque_cover:
-            break
+    # Las piezas están en el encuadre y solo los sólidos impiden seleccionarlas.
+    visible, bare = mask(), mask(True)
+    for key in ("key", "chest"):
+        code = renderer.treasure_ids[key]
+        point = click_center(bare, code, view, margin=2)
+        if point is None or np.any(visible == code):
+            raise RuntimeError(f"{game.names[key]} debe quedar en el encuadre inicial detrás de un sólido.")
+        hit = renderer.select(point, view, size[1], camera, groups.frame(game), game)
+        if hit is not None or game.discover(hit) or game.found:
+            raise RuntimeError(f"Un clic a través de un sólido permitió recoger {game.names[key]}.")
+
+    def explore(key, code):
+        camera.reset()
+        if key == "compass":
+            return click_center(visible, code, view)
+        x, _, z = groups.groups[key]["position"]
+        right, forward = x - camera.target[0], camera.target[2] - z
+        camera.pan(right, forward, math.hypot(right, forward) / camera.config["panSpeed"])
+        camera.zoom(10)
+        speed = camera.config["rotateSpeed"]
+        for pitch in (.25, .6, .9):
+            for yaw in (0, -.55, .55, -1, 1):
+                camera.orbit((camera.yaw - yaw) / speed, (pitch - camera.pitch) / speed)
+                point = click_center(mask(), code, view)
+                if point:
+                    return point
+        return None
+
+    for key, code in renderer.treasure_ids.items():
+        point = explore(key, code)
+        if point is None:
+            raise RuntimeError(f"No se encontró una zona de clic cómoda para {game.names[key]}.")
+        hit = renderer.select(point, view, size[1], camera, groups.frame(game), game)
+        if hit != key or not game.discover(hit) or game.discover(hit):
+            raise RuntimeError(f"Error de selección o registro para {game.names[key]}.")
+        game.advance(game.settings["animation"]["discoverySeconds"] + .01)
     if not game.won:
         raise RuntimeError(f"Tesoros sin seleccionar en el recorrido: {set(game.names) - set(game.found)}")
-    if not found_opaque_cover:
-        raise RuntimeError("Ninguna cámara de prueba permitió comprobar una oclusión.")
-    game.advance(1.0)
     if not game.show_victory or set(game.names) & groups.frame(game).keys():
         raise RuntimeError("Falló la transición a victoria.")
     renderer.draw(view, size[1], camera, groups.frame(game), game)
@@ -92,4 +114,4 @@ def verify(pygame, gl, camera, game, groups, renderer, hud, capture):
     if gl.glGetError() != gl.GL_NO_ERROR:
         raise RuntimeError("OpenGL devolvió un error al terminar.")
     print(f"Verificados {view.width}×{view.height} píxeles, dos luces, movimiento, pausa, 5/5 selecciones, "
-          "oclusión, rechazo de duplicados, victoria y reinicio.")
+          "llave y cofre ocultos al inicio, rechazo de duplicados, victoria y reinicio.")

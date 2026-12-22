@@ -38,7 +38,10 @@ const actions = {
     ui.reset();
     refresh();
   },
-  home() { rig.reset(); },
+  home() {
+    rig.reset();
+    ui.notify('Cámara centrada.', 1500);
+  },
 };
 const ui = createUI(actions);
 refresh();

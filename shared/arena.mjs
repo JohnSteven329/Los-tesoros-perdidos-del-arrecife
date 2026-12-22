@@ -30,13 +30,13 @@ export function writeSand(path) {
       const d=Math.hypot(a-i-cell[0],b-j-cell[1]);
       if(d<near) { second=near; near=d; } else if(d<second) second=d;
     }
-    const caustic=Math.exp(-16*(second-near));
+    const caustic=Math.exp(-13*(second-near));
     const wave=sin(TAU*(8*v+u)+1.3*cos(TAU*(u+v))+.5*sin(TAU*3*u));
-    const ripple=wave*6+Math.max(0,wave)**5*5;
+    const ripple=wave*8+Math.max(0,wave)**5*6;
     const grain=(rand()-.5)*16+(rand()>.995?-20:0);
     const offset=y*stride+1+x*3;
-    [213,203,163].forEach((channel,i)=>{
-      pixels[offset+i]=Math.min(255,Math.max(0,Math.round(channel+ripple+grain+caustic*(i===2?21:17))));
+    [218,202,159].forEach((channel,i)=>{
+      pixels[offset+i]=Math.min(255,Math.max(0,Math.round(channel+ripple+grain+caustic*(i===2?29:23))));
     });
   }
   const header=Buffer.alloc(13);

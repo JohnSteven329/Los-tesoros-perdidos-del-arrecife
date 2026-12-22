@@ -10,17 +10,25 @@
     {"id":"coin", "name":"Moneda dorada"}
   ],
   "camera": {
-    "target":[0,2,0], "distance":18, "yaw":0, "pitch":0.19, "fov":49,
+    "target":[0,2,0], "distance":16.5, "yaw":0, "pitch":0.205, "fov":47,
     "near":0.12, "far":130, "distanceRange":[5,25], "pitchRange":[0.12,1.08],
-    "targetXRange":[-8,8], "targetZRange":[-9,7], "panSpeed":4.2, "rotateSpeed":0.005, "zoomFactor":0.09
+    "targetXRange":[-8,8], "targetZRange":[-9,7], "panSpeed":4.2, "rotateSpeed":0.005, "zoomFactor":0.09,
+    "clearanceSlope":1.6,
+    "rockZones":[
+      {"x":[-2.3,6.7], "z":[-11.5,-3.9], "height":7.9},
+      {"x":[-15,-4.6], "z":[-10.5,3.7], "height":4.2},
+      {"x":[5.4,15], "z":[-10.5,-4.5], "height":4.2},
+      {"x":[5.1,12], "z":[0.7,4.2], "height":3.25}
+    ]
   },
   "animation": {
     "fishSpeed":0.39, "fishX":2.3, "fishZ":0.85, "fishY":0.15,
     "bubbleSpeed":0.62, "bubbleHeight":7, "bubbleGrowth":0.45,
-    "plantSpeed":1.2, "plantAngle":0.085, "discoverySeconds":0.85
+    "plantSpeed":1.2, "plantAngle":0.085,
+    "discoverySeconds":0.85, "discoveryLift":0.43, "discoveryGrowth":0.35
   },
   "lights": [
-    {"name":"Luz solar", "ambient":"#c1edff", "ambientIntensity":0.92, "sun":"#fff0c7", "sunIntensity":2.3, "sunPosition":[-9,16,6], "point":"#ffbe73", "pointPosition":[5,2,-2], "pointIntensity":32, "water":"#155a76", "surface":"#8ee2dc", "fogNear":14, "fogFar":57},
-    {"name":"Luz lunar", "ambient":"#9eb4f4", "ambientIntensity":0.73, "sun":"#9fceff", "sunIntensity":1.32, "sunPosition":[8,13,-4], "point":"#ffac75", "pointPosition":[5,2,-2], "pointIntensity":46, "water":"#19385b", "surface":"#657bb4", "fogNear":12, "fogFar":47}
+    {"name":"Luz solar", "ambient":"#9fdaff", "ambientIntensity":1.07, "sun":"#fff5df", "sunIntensity":2.65, "sunPosition":[-8,16,5], "point":"#ff9336", "pointPosition":[1.73,1.73,-5.43], "pointIntensity":31, "water":"#07557e", "surface":"#6fffe9", "fogNear":12, "fogFar":44},
+    {"name":"Luz lunar", "ambient":"#8aaefa", "ambientIntensity":0.92, "sun":"#95daff", "sunIntensity":1.6, "sunPosition":[8,13,-4], "point":"#ff852a", "pointPosition":[1.73,1.73,-5.43], "pointIntensity":29, "water":"#112e59", "surface":"#578db9", "fogNear":11, "fogFar":39}
   ]
 }

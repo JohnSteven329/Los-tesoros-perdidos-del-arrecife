@@ -32,11 +32,11 @@ export function createUI(actions) {
     list.append(row);
     rows.set(id, row);
   }
-  function showNotice(text) {
+  function showNotice(text, duration = text === config.welcome ? 6500 : 3600) {
     clearTimeout(timer);
     notice.querySelector('span').textContent = text;
     notice.hidden = false;
-    timer = setTimeout(() => { notice.hidden = true; }, text === config.welcome ? 6500 : 3600);
+    timer = setTimeout(() => { notice.hidden = true; }, duration);
   }
   function showDialog(html) {
     byId('dialog-content').innerHTML = html;
@@ -52,6 +52,7 @@ export function createUI(actions) {
         <dt><kbd>Arrastrar</kbd></dt><dd>Girar alrededor del arrecife</dd>
         <dt><kbd>Rueda</kbd></dt><dd>Acercar o alejar. En una pantalla táctil, usa dos dedos.</dd>
         <dt><kbd>W A S D</kbd></dt><dd>Desplazar la cámara</dd>
+        <dt><kbd>C</kbd></dt><dd>Volver a la vista inicial y conservar los hallazgos</dd>
         <dt><kbd>P</kbd> <kbd>L</kbd></dt><dd>Pausar animaciones o cambiar la iluminación</dd>
         <dt><kbd>R</kbd></dt><dd>Reiniciar la búsqueda y la media de FPS</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cerrar la guía o salir del visor ampliado</dd>
@@ -90,8 +91,7 @@ export function createUI(actions) {
       case 'expand': void expand(); break;
       case 'dismiss': notice.hidden = true; break;
       case 'reset': actions.reset(); showNotice('Búsqueda reiniciada. Los cinco tesoros te esperan.'); break;
-      case 'home': actions.home(); showNotice('Cámara centrada.'); break;
-      case 'pause': case 'light': actions[action](); break;
+      case 'home': case 'pause': case 'light': actions[action](); break;
     }
   });
   const formatFps = value => Number.isFinite(value) && value > 0 ? String(Math.round(value)) : '—';
@@ -109,6 +109,7 @@ export function createUI(actions) {
         row.querySelector('.radio').innerHTML = yes ? icon('check') : '';
       }
       byId('count').textContent = found.length;
+      byId('view-progress').textContent = `${found.length} / ${rows.size} tesoros`;
       document.querySelectorAll('.segments i').forEach((el, i) => el.classList.toggle('found', i < found.length));
       byId('live-label').textContent = paused ? 'EN PAUSA' : 'EN DIRECTO';
       const pause = document.querySelector('[data-action="pause"]');

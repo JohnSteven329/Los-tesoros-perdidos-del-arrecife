@@ -2,6 +2,8 @@
 
 Una expedición submarina en 3D para encontrar una brújula antigua, una llave dorada, un cofre, una perla y una moneda. Gira alrededor de las rocas, acércate a las colonias de coral y pulsa en la parte visible de cada pieza para anotarla en tu cuaderno de campo.
 
+En la **segunda versión** puedes empezar por la brújula para practicar el clic. Sigue el sendero de arena y mira las formaciones desde distintos ángulos. La llave y el cofre quedan completamente ocultos al inicio. Puedes recoger las cinco piezas en cualquier orden.
+
 ![La expedición y el cuaderno de campo en Three.js](documentacion/arrecife-web.png)
 
 | Proyecto académico | |
@@ -13,7 +15,14 @@ Una expedición submarina en 3D para encontrar una brújula antigua, una llave d
 
 ## Ejecutar en Windows
 
-Abre PowerShell en la carpeta que contiene este README. La primera instalación necesita conexión para descargar dependencias. Después, los modelos, las texturas, las miniaturas y las fuentes se cargan desde el equipo.
+En VS Code, abre la carpeta que contiene este README y elige **Terminal → Nueva terminal** con PowerShell. La primera instalación necesita conexión para descargar dependencias. Después, los modelos, las texturas, las miniaturas y las fuentes se cargan desde el equipo.
+
+Si ya instalaste las dependencias, ejecuta desde la raíz el comando de la versión que prefieras.
+
+| Versión | Comando |
+| --- | --- |
+| Escritorio | `.\.venv\Scripts\python.exe pyopengl/main.py` |
+| Navegador | `npm.cmd --prefix threejs run dev`. Abre la dirección local que imprime Vite. |
 
 ### Escritorio · Python, pygame y PyOpenGL
 
@@ -32,12 +41,11 @@ Si tu instalación expone `python`, puedes usar `python -m venv .venv` después 
 Usa Node.js 22.12 o superior, npm y un navegador con WebGL 2. Desde la raíz del proyecto ejecuta lo siguiente.
 
 ```powershell
-cd threejs
-npm.cmd install
-npm.cmd run dev
+npm.cmd --prefix threejs ci
+npm.cmd --prefix threejs run dev
 ```
 
-Abre la dirección local que imprime Vite. Para detener el servidor usa **Ctrl+C** en esa terminal. En macOS o Linux usa `npm` en lugar de `npm.cmd`. También puedes usar `npm ci` para instalar exactamente las versiones del archivo de bloqueo.
+Abre la dirección local que imprime Vite. Para detener el servidor usa **Ctrl+C** en esa terminal. En macOS o Linux usa `npm` en lugar de `npm.cmd`. El comando `ci` instala las versiones del archivo de bloqueo.
 
 ## Controles
 
@@ -48,12 +56,15 @@ Abre la dirección local que imprime Vite. Para detener el servidor usa **Ctrl+C
 | W / S | Avanzar o retroceder respecto de la vista |
 | A / D | Desplazarse lateralmente |
 | Clic izquierdo | Recoger un tesoro visible |
+| C | Volver al encuadre inicial conservando los hallazgos, la iluminación, la pausa y la media de FPS |
 | P | Pausar o reanudar peces, plantas, burbujas y efectos del agua |
 | L | Alternar entre luz solar y lunar |
 | R | Restablecer cámara, animaciones, tesoros, iluminación y media de FPS |
 | Esc | Salir de la aplicación de escritorio. En la web, abrir o cerrar la guía o salir del visor ampliado |
 
-En una pantalla táctil, gira con un dedo, desplázate o cambia el zoom con dos dedos y toca para recoger. El visor web también tiene botones para centrar la cámara y ampliar la escena. Cada hallazgo gira y crece durante 0,85 segundos. El quinto completa la expedición.
+En una pantalla táctil, gira con un dedo, desplázate o cambia el zoom con dos dedos y toca para recoger. El botón **Centrar cámara** equivale a **C**. En el visor web ampliado y en móvil el contador permanece a la vista.
+
+Con **P** puedes detener el movimiento del arrecife y seguir explorando. El cuaderno registra el hallazgo al pulsar. La pieza se eleva, gira y crece durante 0,85 segundos, incluso en pausa. El quinto hallazgo completa la expedición al terminar el efecto.
 
 ## Organización
 
@@ -81,7 +92,7 @@ npm.cmd --prefix threejs test
 npm.cmd --prefix threejs run build
 ```
 
-La prueba `--smoke` crea una ventana OpenGL oculta, comprueba píxeles renderizados y utiliza la ruta de selección de la partida. Para guardar el primer fotograma añade `--capture arrecife.png`. Las pruebas web lanzan rayos contra las mallas reales. La compilación produce `threejs/dist/`; para inspeccionarla, ejecuta `npm.cmd --prefix threejs run preview`.
+La prueba `--smoke` crea una ventana OpenGL oculta, comprueba píxeles renderizados y utiliza la ruta de selección de la partida. Para guardar el primer fotograma añade `--capture arrecife.png`. Las pruebas web lanzan rayos contra las mallas reales. Ambos motores comprueban que la llave y el cofre queden tapados al inicio y que, explorando, las cinco piezas tengan una zona de clic continua. Para inspeccionar la compilación de `threejs/dist/`, ejecuta `npm.cmd --prefix threejs run preview`.
 
 El protocolo incluye la comparación de FPS, las diferencias entre motores y un guion para defender el proyecto. [Comparativa técnica y guía del informe](documentacion/comparativa.md)
 
@@ -90,6 +101,7 @@ El protocolo incluye la comparación de FPS, las diferencias entre motores y un 
 | Síntoma | Qué comprobar |
 | --- | --- |
 | Windows no reconoce `py` o abre Microsoft Store | Comprueba el ejecutable de Python 3.12 con `python --version`. Usa su ruta para crear el entorno virtual. |
+| El entorno virtual apunta a un Python que ya no existe | Con Python 3.12 disponible, ejecuta `py -3.12 -m venv --upgrade .venv` y repite la instalación de los paquetes de escritorio. |
 | `ModuleNotFoundError` al iniciar | Repite la instalación y el arranque con el mismo `.venv\Scripts\python.exe`. |
 | PowerShell bloquea `npm.ps1` o la activación | Los comandos de esta guía invocan `npm.cmd` y el ejecutable del entorno virtual directamente. |
 | Falla la creación del contexto GL o WebGL | Comprueba el controlador de la GPU y la aceleración gráfica del navegador. Prueba desde una sesión de escritorio con acceso a GPU. |

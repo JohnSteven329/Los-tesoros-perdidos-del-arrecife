@@ -70,6 +70,17 @@ test('desplazamiento, órbita y zoom respetan los límites', () => {
   assert.deepEqual(rig.target.toArray(), config.camera.target);
 });
 
+test('la cámara pasa sobre la bóveda al girar y vuelve al punto inicial', () => {
+  const rig = new ReefCamera(config.camera);
+  const start = rig.camera.position.clone();
+  rig.pan(2, 0);
+  rig.rotate(628, 59);
+  rig.dolly(Math.exp(-10 * config.camera.zoomFactor));
+  assert.ok(rig.camera.position.y > 5.57 + config.camera.near);
+  rig.reset();
+  assert.ok(rig.camera.position.equals(start));
+});
+
 test('el promedio FPS usa cuadros y segundos reales', () => {
   const meter = new FrameMeter();
   for (let i = 0; i < 30; i++) meter.sample(1 / 30);
@@ -87,7 +98,8 @@ test('un tesoro crece, gira, se oculta y reaparece al reiniciar', () => {
   game.discover('coin');
   game.advance(game.duration / 2);
   animateGroups(groups, game, config.animation);
-  assert.equal(object.scale.x, 1.35);
+  assert.equal(object.scale.x, 1 + config.animation.discoveryGrowth);
+  assert.equal(object.position.y, config.animation.discoveryLift);
   assert.equal(object.rotation.y, Math.PI);
   game.advance(game.duration / 2);
   animateGroups(groups, game, config.animation);
@@ -95,5 +107,6 @@ test('un tesoro crece, gira, se oculta y reaparece al reiniciar', () => {
   game.reset();
   animateGroups(groups, game, config.animation);
   assert.equal(object.visible, true);
+  assert.equal(object.position.y, 0);
   assert.equal(object.rotation.y, 0);
 });

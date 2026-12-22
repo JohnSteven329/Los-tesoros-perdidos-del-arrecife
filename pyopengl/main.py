@@ -61,17 +61,24 @@ def run(args):
             return
 
         def act(action):
-            if action == "reset":
-                game.reset()
+            if action in ("home", "reset"):
                 camera.reset()
                 pointer.cancel()
-                hud.last_state = None
+                if action == "reset":
+                    game.reset()
+                    hud.last_state = None
+                else:
+                    game.message = "Cámara centrada."
+                    game.message_until = game.time + 1.5
             elif action == "pause":
                 game.paused = not game.paused
             elif action == "light":
                 game.light = (game.light + 1) % len(settings["lights"])
 
-        keys_to_action = {pygame.K_r: "reset", pygame.K_p: "pause", pygame.K_l: "light"}
+        keys_to_action = {
+            pygame.K_c: "home", pygame.K_r: "reset",
+            pygame.K_p: "pause", pygame.K_l: "light",
+        }
         previous = time.perf_counter()
         warmup_start = previous
         sample_start = None

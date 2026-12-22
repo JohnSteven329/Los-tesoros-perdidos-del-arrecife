@@ -70,6 +70,9 @@ class Renderer:
         self.treasure_ids = {record["id"]: i for i, record in enumerate(settings["treasures"], 1)}
         self.sand = texture(pygame.image.load(str(ROOT / "assets" / "sand.png")), sand=True)
         self.hud_texture = None
+        self.pick_buffer = gl.glGenFramebuffers(1)
+        self.pick_color, self.pick_depth = gl.glGenRenderbuffers(2)
+        self.pick_size = None
         self.vao = gl.glGenVertexArrays(1)
         gl.glBindVertexArray(self.vao)
         self.vbo, self.ebo = gl.glGenBuffers(2)
@@ -87,15 +90,31 @@ class Renderer:
         gl.glDisable(gl.GL_DITHER)
         gl.glBlendFunc(gl.GL_SRC_ALPHA, gl.GL_ONE_MINUS_SRC_ALPHA)
 
+    def bind_picking(self, width, height):
+        # Un solo valor por píxel. Resolver el MSAA de la ventana puede convertir
+        # el borde entre la perla (4) y una roca (0) en una llave (2).
+        gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, self.pick_buffer)
+        if self.pick_size == (width, height):
+            return
+        for buffer, fmt, attachment in (
+            (self.pick_color, gl.GL_R8, gl.GL_COLOR_ATTACHMENT0),
+            (self.pick_depth, gl.GL_DEPTH_COMPONENT24, gl.GL_DEPTH_ATTACHMENT),
+        ):
+            gl.glBindRenderbuffer(gl.GL_RENDERBUFFER, buffer)
+            gl.glRenderbufferStorage(gl.GL_RENDERBUFFER, fmt, width, height)
+            gl.glFramebufferRenderbuffer(gl.GL_FRAMEBUFFER, attachment, gl.GL_RENDERBUFFER, buffer)
+        if gl.glCheckFramebufferStatus(gl.GL_FRAMEBUFFER) != gl.GL_FRAMEBUFFER_COMPLETE:
+            raise RuntimeError("No se pudo preparar el búfer de selección.")
+        self.pick_size = (width, height)
+
     def draw(self, rect, window_h, camera, matrices, game, picking=False, treasures_only=False):
         gl.glBindVertexArray(self.vao)
         gl.glViewport(rect.x, window_h - rect.bottom, rect.width, rect.height)
         if picking:
-            # Un identificador discreto nunca debe promediarse con el del píxel vecino.
-            gl.glDisable(gl.GL_MULTISAMPLE)
+            self.bind_picking(rect.right, window_h)
             gl.glClearColor(0, 0, 0, 1)
         else:
-            gl.glEnable(gl.GL_MULTISAMPLE)
+            gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, 0)
             gl.glClearColor(.039, .081, .094, 1)
         gl.glClear(gl.GL_COLOR_BUFFER_BIT | gl.GL_DEPTH_BUFFER_BIT)
         gl.glDisable(gl.GL_BLEND)
@@ -162,6 +181,7 @@ class Renderer:
             return None
         self.draw(rect, height, camera, matrices, game, picking=True)
         pixel = gl.glReadPixels(pos[0], height - 1 - pos[1], 1, 1, gl.GL_RGBA, gl.GL_UNSIGNED_BYTE)
+        gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, 0)
         code = pixel[0]
         return next((key for key, value in self.treasure_ids.items() if value == code), None)
 

@@ -44,6 +44,14 @@ export class ReefCamera {
       this.target.y + this.distance * Math.sin(this.pitch),
       this.target.z + horizontal * Math.cos(this.yaw),
     );
+    // Altura mínima sobre las formaciones, con una rampa fuera de su huella.
+    const eye = this.camera.position;
+    for (const zone of this.config.rockZones) {
+      const dx = eye.x - bound(eye.x, zone.x);
+      const dz = eye.z - bound(eye.z, zone.z);
+      const floor = zone.height - this.config.clearanceSlope * Math.hypot(dx, dz);
+      eye.y = Math.max(eye.y, floor);
+    }
     this.camera.lookAt(this.target);
     this.camera.updateMatrixWorld(true);
   }
@@ -99,7 +107,9 @@ export function bindControls(canvas, rig, actions) {
 
   canvas.addEventListener('pointerup', (event) => {
     const p = pointers.get(event.pointerId);
-    if (p && !p.dragged && !actions.blocked()) actions.pick(event.clientX, event.clientY);
+    if (p && !p.dragged && !actions.blocked() && Math.hypot(event.clientX - p.startX, event.clientY - p.startY) < 5) {
+      actions.pick(event.clientX, event.clientY);
+    }
     pointers.delete(event.pointerId);
     pinch = pointers.size >= 2 ? pair() : null;
   });
@@ -117,7 +127,7 @@ export function bindControls(canvas, rig, actions) {
     rig.dolly(Math.exp(step * rig.config.zoomFactor));
   }, { passive: false });
 
-  const shortcuts = { KeyP: actions.pause, KeyL: actions.light };
+  const shortcuts = { KeyP: actions.pause, KeyL: actions.light, KeyC: actions.home };
   window.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
     if (event.code === 'Escape' && !event.repeat) {
@@ -125,6 +135,7 @@ export function bindControls(canvas, rig, actions) {
       actions.escape();
     } else if (event.code === 'KeyR' && !event.repeat) {
       event.preventDefault();
+      clear();
       actions.reset();
     } else if (!actions.blocked()) {
       if (moves.includes(event.code)) {
@@ -132,6 +143,7 @@ export function bindControls(canvas, rig, actions) {
         held.add(event.code);
       } else if (Object.hasOwn(shortcuts, event.code) && !event.repeat) {
         event.preventDefault();
+        if (event.code === 'KeyC') clear();
         shortcuts[event.code]();
       }
     }

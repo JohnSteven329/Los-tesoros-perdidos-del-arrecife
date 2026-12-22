@@ -45,7 +45,9 @@ class AnimatedGroups:
                 u = (game.time - game.found[name]) / c["discoverySeconds"]
                 if u >= 1:
                     continue
+                pulse = math.sin(math.pi * u)
+                p[1] += c["discoveryLift"] * pulse
                 r[1] += math.tau * u
-                s *= 1 + .35 * math.sin(math.pi * u)
+                s *= 1 + c["discoveryGrowth"] * pulse
             matrices[name] = model(p, r, s)
         return matrices

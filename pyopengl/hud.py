@@ -30,8 +30,8 @@ class Hud:
         self.size = size
         self.compact = w < 830 or h < 560
         margin = 12 if self.compact else 24
-        top = 57 if self.compact else 106
-        side = min(272, max(206, round(w * .225)))
+        top = 78 if self.compact else 106
+        side = min(272, max(244, round(w * .225)))
         if self.compact:
             self.view = pygame.Rect(margin, top, max(1, w - 2*margin), max(1, h - top - 100))
             self.panel = pygame.Rect(margin, self.view.bottom + 6, self.view.w, 78)
@@ -81,6 +81,23 @@ class Hud:
         image = self.font(14, "bold").render(caption, True, WHITE)
         self.surface.blit(image, image.get_rect(center=rect.center))
 
+    def controls(self, paused):
+        # En ventanas pequeñas se aprovecha el espacio del título para los atajos.
+        y = 39 if self.compact else self.view.bottom + 11
+        x = self.view.left
+        for action, label in [
+            ("pause", "P  Reanudar" if paused else "P  Pausar"),
+            ("light", "L  Cambiar luz"),
+            ("home", "C  Centrar cámara"),
+            ("reset", "R  Reiniciar"),
+        ]:
+            caption = label[0] if self.size[0] < 540 else label
+            width = self.font(14, "bold").size(caption)[0] + 22
+            self.button(action, caption, pygame.Rect(x, y, width, 30))
+            x += width + 9
+        if x + 68 < self.size[0] - self.view.left:
+            self.label("Esc  Salir", self.size[0] - self.view.left - 63, y+6, 14, MUTED)
+
     def collection(self, game):
         r, surf = self.panel, self.surface
         pygame.draw.rect(surf, PANEL, r, border_radius=8)
@@ -93,6 +110,8 @@ class Hud:
                 x = r.x + i * width + width // 2
                 tone = MINT if key in game.found else BRASS
                 self.picture(key, x, r.y + 40, 29)
+                if key in game.found:
+                    pygame.draw.lines(surf, MINT, False, [(x+17, r.y+40), (x+20, r.y+43), (x+26, r.y+36)], 2)
                 word = name.split()[0]
                 self.label(word, x - self.font(13).size(word)[0]/2, r.y+55, 13, tone)
             return
@@ -150,26 +169,23 @@ class Hud:
         tw = self.font(14, "mono").size(fps)[0]
         if w > 380:
             self.label(fps, w-mx-tw, 15, 14, MINT, "mono")
-        if w > 700:
+        if w >= 540:
             self.label(light, w-mx-tw-105, 14, 15, BRASS)
+        if game.paused and w >= 600:
+            self.label("En pausa", w-mx-tw-193, 14, 15, MINT, "bold")
         self.collection(game)
-        if not self.compact:
-            y = self.view.bottom + 11
-            self.button("pause", "P  Reanudar" if game.paused else "P  Pausar", pygame.Rect(mx, y, 106, 30))
-            self.button("light", "L  Cambiar luz", pygame.Rect(mx+115, y, 115, 30))
-            self.button("reset", "R  Reiniciar", pygame.Rect(mx+239, y, 108, 30))
-            self.label("Esc  Salir", w-mx-63, y+6, 14, MUTED)
-        if game.paused:
-            self.label("Animaciones en pausa", self.view.x+13, self.view.y+9, 16, WHITE, "bold")
+        self.controls(game.paused)
         if msg and not game.show_victory and self.view.height > 108:
-            box = self.view.inflate(-24, 0)
-            box.width = min(506, box.w)
-            small = box.w < 380
-            box.height = 77 if small else 60
-            box.bottom = self.view.bottom-12
+            font_size = 14 if self.compact else 15
+            text_width, line_height = self.font(font_size).size(msg)
+            width = min(506, self.view.width - 24, text_width + 26)
+            lines = 1 if text_width + 26 <= width else 2
+            box = pygame.Rect(mx+12, self.view.top+10, width, 16 + (line_height+2)*lines)
+            if self.view.height >= 550:
+                box.bottom = self.view.bottom-12
             pygame.draw.rect(self.surface, (15,37,42,235), box, border_radius=5)
             pygame.draw.line(self.surface, MINT, (box.x+1,box.y+9), (box.x+1,box.bottom-9), 2)
-            self.wrapped(msg, box.x+13, box.y+8, box.w-25, 14 if small else 15)
+            self.wrapped(msg, box.x+13, box.y+8, box.w-25, font_size)
         if game.show_victory:
             box = pygame.Rect(0, 0, min(444, self.view.w-12), min(190,self.view.h))
             box.center = self.view.center

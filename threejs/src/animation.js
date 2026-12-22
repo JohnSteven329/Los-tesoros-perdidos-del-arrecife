@@ -25,9 +25,11 @@ export function animateGroups(groups, game, cfg) {
       case 'treasure': {
         const elapsed = game.discoveries.get(id);
         const u = elapsed === undefined ? 0 : elapsed / cfg.discoverySeconds;
+        const pulse = Math.sin(Math.PI * u);
         object.visible = !game.found.has(id) || elapsed !== undefined;
+        object.position.y = y + cfg.discoveryLift * pulse;
         object.rotation.y = rotation[1] + Math.PI * 2 * u;
-        object.scale.fromArray(scale).multiplyScalar(1 + .35 * Math.sin(Math.PI * u));
+        object.scale.fromArray(scale).multiplyScalar(1 + cfg.discoveryGrowth * pulse);
         break;
       }
     }
